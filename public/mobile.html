@@ -2173,21 +2173,20 @@ async function askAI(preset) {
   btn.disabled = true;
   try {
     const code = await pickAgentCode();
-    // 有盘就带上盘面，省一次工具往返；没盘就让智能体自己调排盘工具
-    const text = state.chart ? buildChartText(state.chart, state.horoscope) : '';
-    const head = text
-      ? `下面是一个人的紫微斗数命盘数据（符号：↓离心自化，↑向心自化）：\n${text}\n\n`
-      : '我还没排盘。若我的问题需要盘面，请先调用排盘工具；缺公历生日、出生时间或性别就先问我。\n\n';
-    const tail = text
-      ? '如果我要求换一个生日或重新排盘，请直接调用工具重排，不要拿上面这张盘去套。\n'
-      : '';
+    // 盘面一律交给工具现算：工具输出带「当前时间」与流月流日，
+    // 前端这份旧文本没有这些，直接塞给模型反而会让它答不出「这个月」。
+    const hourName = (HOURS[state.timeIndex] || ['午'])[0];
+    const birth = `我的出生信息：公历 ${state.date}，时辰 ${hourName}时（timeIndex=${state.timeIndex}），性别 ${state.gender}。`;
     const r = await fetch('/api/chat', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       credentials: 'same-origin',
       body: JSON.stringify({
         agent_code: code,
-        message: `${head}请回答：${q}\n\n${tail}要求：先说结论再说理由，用日常语言，不要堆术语。`,
+        message: `${birth}\n请先调用排盘工具（date / timeIndex / gender）拿到盘面，再回答：${q}\n\n`
+          + '如果我问「现在」「今年」「这个月」，以工具返回的「当前时间」段为准，那里有当前流月、流月四化与流月命宫。\n'
+          + '如果我给了新的生日或时间，按新的重排。\n'
+          + '要求：先说结论再说理由，用日常语言，不要堆术语。',
       }),
     });
     const d = await r.json();
