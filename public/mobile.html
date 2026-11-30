@@ -324,47 +324,79 @@ body {
 .res-info .row { display: flex; justify-content: space-between; font-size: 10.5px; color: var(--muted); line-height: 1.9; }
 .res-info .row b { color: var(--text); font-weight: 500; }
 
-/* 手机盘面 */
-.mini-board {
-  margin: 0 16px; display: grid;
-  grid-template-columns: repeat(4, 1fr); grid-template-rows: repeat(4, minmax(102px, auto));
-  gap: 1px; background: var(--card-line); border: 1px solid var(--card-line);
-  border-radius: 8px; overflow: hidden;
+/* ── 圆形星盘 ── */
+.wheel-wrap {
+  position: relative; width: calc(100% - 32px); max-width: 350px;
+  aspect-ratio: 1; margin: 6px auto 0;
 }
-.mcell {
-  background: #100F15; padding: 6px 5px; display: flex; flex-direction: column;
-  position: relative; cursor: pointer; min-width: 0;
+.wheel-wrap::before {
+  content: ''; position: absolute; inset: 8%; border-radius: 50%;
+  background: radial-gradient(circle, rgba(201,162,39,.055), transparent 62%);
+  filter: blur(14px); pointer-events: none;
 }
-.mcell.soul { background: #17140D; box-shadow: inset 2px 0 0 var(--cinnabar); }
-.mcell.year::after {
-  content:''; position: absolute; top: 0; right: 0;
-  border: 5px solid transparent; border-top-color: var(--gold); border-right-color: var(--gold);
+.wheel-svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.wheel-svg .sector {
+  fill: rgba(255,255,255,.018); stroke: rgba(201,162,39,.13);
+  stroke-width: .8; cursor: pointer; transition: fill .2s, stroke .2s;
 }
-.mcell.month::before {
-  content:''; position: absolute; top: 0; left: 0; right: 0; height: 2px; background: var(--gold); opacity:.5;
+.wheel-svg .sector:nth-child(even) { fill: rgba(255,255,255,.035); }
+.wheel-svg .sector.soul { fill: rgba(200,80,58,.14); stroke: rgba(200,80,58,.55); stroke-width: 1.2; }
+.wheel-svg .sector.year { stroke: rgba(201,162,39,.75); stroke-width: 1.4; }
+.wheel-svg .sector.month { fill: rgba(201,162,39,.07); }
+.wheel-svg .ring { fill: none; stroke: rgba(201,162,39,.2); stroke-width: 1; }
+.wheel-svg .ring.outer { stroke: rgba(201,162,39,.3); }
+.wheel-svg .ring.inner { stroke: rgba(201,162,39,.36); stroke-dasharray: 2 3; }
+.wheel-svg .tick { stroke: rgba(201,162,39,.45); stroke-width: .8; }
+.wheel-svg .decor {
+  transform-origin: 200px 200px;
+  animation: wheelSpin 90s linear infinite;
 }
-.mc-head { display: flex; align-items: baseline; justify-content: space-between; gap: 2px; }
-.mc-name { font-family: var(--serif); font-size: 11.5px; color: var(--cinnabar); letter-spacing: .5px; }
-.mc-gz { font-family: var(--serif); font-size: 9px; color: var(--faint); }
-.mc-stars { margin-top: 4px; display: flex; flex-direction: column; gap: 2px; }
-.mc-star { font-family: var(--serif); font-size: 12.5px; color: var(--text); line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.mc-star.minor { font-size: 10.5px; color: var(--gold-dim); color: #A08A45; }
-.mc-star .b { font-size: 7.5px; color: var(--faint); }
-.mc-empty { font-family: var(--serif); font-size: 8.5px; color: var(--faint); letter-spacing: 1px; padding: 4px 0; }
-.mc-adj { margin-top: auto; padding-top: 4px; font-size: 8px; color: var(--faint); line-height: 1.4; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; max-height: 12px; }
-.mc-foot { display: flex; justify-content: space-between; font-size: 8px; color: var(--faint); margin-top: 3px; }
-.mc-foot .yr { color: #A08A45; }
+.wheel-svg .link {
+  fill: none; stroke: rgba(201,162,39,.45); stroke-width: 1.2;
+  stroke-dasharray: 3 4;
+}
+.wheel-svg .link.body { stroke: rgba(200,80,58,.7); stroke-width: 1.3; stroke-dasharray: none; }
+@keyframes wheelSpin { to { transform: rotate(360deg); } }
 
-.mcenter {
-  grid-row: 2 / span 2; grid-column: 2 / span 2;
-  background: linear-gradient(150deg,#17140D,#0D0C09);
+.wheel-core {
+  position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
+  width: 31%; height: 31%; border-radius: 50%;
+  background: radial-gradient(circle at 45% 40%, #1D1810, #0C0B08 75%);
+  border: 1px solid rgba(201,162,39,.34);
+  box-shadow: 0 0 32px rgba(201,162,39,.13), inset 0 0 18px rgba(0,0,0,.6);
   display: flex; flex-direction: column; align-items: center; justify-content: center;
-  padding: 8px; text-align: center; gap: 4px;
+  gap: 3px; text-align: center; pointer-events: none;
 }
-.mcenter .t { font-family: var(--serif); font-size: 12px; letter-spacing: 4px; color: var(--gold); }
-.mcenter .p { font-family: var(--serif); font-size: 11px; letter-spacing: 1px; color: var(--text); }
-.mcenter .l { font-size: 8px; color: var(--muted); line-height: 1.7; }
-.mcenter .y { font-size: 8.5px; color: var(--gold-hi); margin-top: 4px; line-height: 1.7; }
+.wheel-core .t { font-family: var(--serif); font-size: 9.5px; letter-spacing: 3px; color: var(--gold); }
+.wheel-core .p { font-family: var(--serif); font-size: 9px; letter-spacing: 1.2px; color: var(--text); }
+.wheel-core .l { font-size: 7.5px; color: var(--muted); line-height: 1.6; }
+.wheel-core .y { font-size: 8px; color: var(--gold-hi); margin-top: 2px; }
+
+.w-palace {
+  position: absolute; transform: translate(-50%, -50%);
+  width: 62px; text-align: center; cursor: pointer; z-index: 2;
+  padding: 3px 0; border-radius: 6px; transition: background .2s;
+}
+.w-palace:hover { background: rgba(255,255,255,.05); }
+.w-palace .wh {
+  font-family: var(--serif); font-size: 9.5px; color: var(--cinnabar);
+  letter-spacing: .5px; line-height: 1.2;
+}
+.w-palace .wg { font-family: var(--serif); font-size: 7.5px; color: var(--faint); margin-left: 2px; }
+.w-palace .ws {
+  font-family: var(--serif); font-size: 10.5px; color: var(--text);
+  line-height: 1.35; white-space: nowrap;
+  text-shadow: 0 0 8px rgba(242,231,214,.14);
+}
+.w-palace .ws i { font-size: 7.5px; color: var(--faint); font-style: normal; }
+.w-palace .ws b { font-size: 8px; font-weight: 700; margin-left: 2px; }
+.w-palace .ws b.lu { color: var(--lu); }
+.w-palace .ws b.quan { color: var(--quan); }
+.w-palace .ws b.ke { color: var(--ke); }
+.w-palace .ws b.ji { color: var(--ji); }
+.w-palace .ws.minor { font-size: 8.5px; color: #A08A45; }
+.w-palace .wa { display: none; font-size: 7px; color: var(--faint); margin-top: 1px; white-space: nowrap; }
+.w-palace .we { font-family: var(--serif); font-size: 8px; color: var(--faint); letter-spacing: 2px; }
 
 /* 结果页运限条 */
 .tl {
@@ -380,7 +412,7 @@ body {
 .tl-cells { display: flex; flex: 1; overflow-x: auto; scrollbar-width: none; }
 .tl-cells::-webkit-scrollbar { display: none; }
 .tl-cell {
-  flex: 1 0 54px; min-width: 54px; padding: 7px 2px; background: transparent; color: inherit;
+  flex: 1 0 54px; min-width: 54px; padding: 7px 2px; background: transparent; color: inherit; cursor: pointer;
   border-left: 1px solid var(--card-line); display: flex; flex-direction: column;
   align-items: center; gap: 2px;
 }
@@ -722,60 +754,118 @@ function renderResult() {
   renderMiniBoard();
 }
 
+/* ── 圆形星盘 ── */
+const BRANCH_DEG = {
+  午: 0, 未: 30, 申: 60, 酉: 90, 戌: 120, 亥: 150,
+  子: 180, 丑: 210, 寅: 240, 卯: 270, 辰: 300, 巳: 330,
+};
+
+function polar(cx, cy, r, deg) {
+  const a = (deg - 90) * Math.PI / 180;
+  return [cx + r * Math.cos(a), cy + r * Math.sin(a)];
+}
+
+function sectorPath(cx, cy, r, deg) {
+  const [x1, y1] = polar(cx, cy, r, deg - 15);
+  const [x2, y2] = polar(cx, cy, r, deg + 15);
+  return `M ${cx} ${cy} L ${x1.toFixed(2)} ${y1.toFixed(2)} A ${r} ${r} 0 0 1 ${x2.toFixed(2)} ${y2.toFixed(2)} Z`;
+}
+
 function renderMiniBoard() {
   const c = state.chart;
   if (!c) return;
-  const GRID = {
-    巳:[0,0], 午:[0,1], 未:[0,2], 申:[0,3], 辰:[1,0], 酉:[1,3],
-    卯:[2,0], 戌:[2,3], 寅:[3,0], 丑:[3,1], 子:[3,2], 亥:[3,3],
-  };
   const h = state.horoscope;
   const yearNames = h?.yearly?.palaceNames;
   const yearIdx = h?.yearly?.index;
   const monthIdx = state.monthInfo?.index;
 
-  const cells = c.palaces.map((p) => {
-    const [r, col] = GRID[p.earthlyBranch] || [0,0];
-    const majors = p.majorStars || [];
-    const minors = p.minorStars || [];
-    const adjs = (p.adjectiveStars || []).map((x) => x.name);
-    const star = (s, minor) => {
-      const m = s.mutagen ? `<span style="color:${{禄:'var(--lu)',权:'var(--quan)',科:'var(--ke)',忌:'var(--ji)'}[s.mutagen]}">${s.mutagen}</span>` : '';
-      return `<div class="mc-star${minor ? ' minor' : ''}">${esc(s.name)}${s.brightness ? `<span class="b">${esc(s.brightness)}</span>` : ''}${m}</div>`;
-    };
+  const CX = 200, CY = 200, R = 190, LR = 140;
+
+  const sectors = c.palaces.map((p) => {
+    const deg = BRANCH_DEG[p.earthlyBranch] ?? 0;
     const cls = [
       p.isSoulPalace ? 'soul' : '',
       yearIdx === p.index ? 'year' : '',
       monthIdx === p.index ? 'month' : '',
     ].filter(Boolean).join(' ');
+    return `<path class="sector ${cls}" d="${sectorPath(CX, CY, R, deg)}" data-i="${p.index}" />`;
+  }).join('');
 
-    return `<div class="mcell ${cls}" data-i="${p.index}" style="grid-row:${r+1};grid-column:${col+1}">
-      <div class="mc-head">
-        <span class="mc-name">${esc(p.name)}</span>
-        <span class="mc-gz">${esc(p.heavenlyStem)}${esc(p.earthlyBranch)}</span>
-      </div>
-      <div class="mc-stars">
-        ${majors.length ? majors.map((s) => star(s)).join('') : '<div class="mc-empty">空宫</div>'}
-        ${minors.map((s) => star(s, true)).join('')}
-      </div>
-      <div class="mc-adj">${adjs.slice(0, 4).join(' · ')}${adjs.length > 4 ? '…' : ''}</div>
-      <div class="mc-foot">
-        <span>${esc(p.changsheng12 || '')} ${p.decadal?.range?.[0] ?? ''}-${p.decadal?.range?.[1] ?? ''}</span>
-        <span class="yr">${yearNames?.[p.index] ? '流' + esc(yearNames[p.index]) : ''}</span>
-      </div>
+  // 命宫与身宫连线
+  const soulP = c.palaces.find((p) => p.isSoulPalace);
+  const bodyP = c.palaces.find((p) => p.isBodyPalace);
+  let bodyLink = '';
+  if (soulP && bodyP) {
+    const a = polar(CX, CY, LR, BRANCH_DEG[soulP.earthlyBranch]);
+    const b = polar(CX, CY, LR, BRANCH_DEG[bodyP.earthlyBranch]);
+    bodyLink = `<path class="link body" d="M ${a[0].toFixed(1)} ${a[1].toFixed(1)} L ${b[0].toFixed(1)} ${b[1].toFixed(1)}" />`;
+  }
+
+  // 三方四正连线
+  let trineLink = '';
+  if (soulP) {
+    const pts = [0, 4, 8, 6].map((k) => {
+      const p = c.palaces[(soulP.index + k) % 12];
+      return polar(CX, CY, LR, BRANCH_DEG[p.earthlyBranch]);
+    });
+    trineLink = `<path class="link" d="M ${pts.map((p) => `${p[0].toFixed(1)} ${p[1].toFixed(1)}`).join(' L ')} Z" />`;
+  }
+
+  const ticks = Array.from({ length: 24 }, (_, i) => {
+    const [x1, y1] = polar(CX, CY, 190, i * 15);
+    const [x2, y2] = polar(CX, CY, i % 2 === 0 ? 197 : 194, i * 15);
+    return `<line class="tick" x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" />`;
+  }).join('');
+
+  const labels = c.palaces.map((p) => {
+    const deg = BRANCH_DEG[p.earthlyBranch] ?? 0;
+    const [px, py] = polar(CX, CY, LR, deg);
+    const left = (px / 400 * 100).toFixed(2) + '%';
+    const top = (py / 400 * 100).toFixed(2) + '%';
+
+    const majors = p.majorStars || [];
+    const minors = p.minorStars || [];
+    const adjs = (p.adjectiveStars || []).map((x) => x.name);
+
+    const starLine = (s, minor) => {
+      const cls = { 禄: 'lu', 权: 'quan', 科: 'ke', 忌: 'ji' }[s.mutagen] || '';
+      return `<div class="ws${minor ? ' minor' : ''}">${esc(s.name)}${s.brightness ? `<i>${esc(s.brightness)}</i>` : ''}${s.mutagen ? `<b class="${cls}">${s.mutagen}</b>` : ''}</div>`;
+    };
+
+    return `<div class="w-palace" data-i="${p.index}" style="left:${left};top:${top}">
+      <div class="wh">${esc(p.name)}<span class="wg">${esc(p.heavenlyStem)}${esc(p.earthlyBranch)}</span></div>
+      ${majors.length ? majors.map((s) => starLine(s)).join('') : '<div class="we">空宫</div>'}
+      ${minors.slice(0, 1).map((s) => starLine(s, true)).join('')}
+      ${adjs.length ? `<div class="wa">${adjs.slice(0, 3).join(' · ')}</div>` : ''}
     </div>`;
   }).join('');
 
   const s = c.summary;
-  const center = `<div class="mcenter">
+  const center = `<div class="wheel-core">
     <div class="t">紫微斗數</div>
     <div class="p">${esc(s.chineseDate)}</div>
     <div class="l">${esc(s.fiveElementsClass)}<br>命主${esc(s.soul)} · 身主${esc(s.body)}</div>
-    ${state.year ? `<div class="y">${state.year} ${esc(state.month ? MONTH_NAMES[state.month-1] : '')}<br>${esc(state.horoscope?.yearly?.heavenlyStem || '')}${esc(state.horoscope?.yearly?.earthlyBranch || '')}</div>` : ''}
+    ${state.year ? `<div class="y">${state.year} ${state.month ? MONTH_NAMES[state.month - 1] : ''}</div>` : ''}
   </div>`;
 
-  $('mini-board').innerHTML = cells + center;
-  $('mini-board').querySelectorAll('.mcell').forEach((el) => {
+  $('mini-board').className = 'wheel-wrap';
+  $('mini-board').innerHTML = `
+    <svg class="wheel-svg" viewBox="0 0 400 400">
+      ${sectors}
+      ${trineLink}
+      ${bodyLink}
+      <circle class="ring outer" cx="200" cy="200" r="190" />
+      <g class="decor">${ticks}</g>
+      <circle class="ring inner" cx="200" cy="200" r="62" />
+    </svg>
+    ${labels}
+    ${center}
+  `;
+
+  $('mini-board').querySelectorAll('.w-palace').forEach((el) => {
+    el.addEventListener('click', () => openSheet(Number(el.dataset.i)));
+  });
+  $('mini-board').querySelectorAll('.sector').forEach((el) => {
     el.addEventListener('click', () => openSheet(Number(el.dataset.i)));
   });
 }
@@ -819,21 +909,21 @@ function renderTimeline() {
   const nowYear = new Date().getFullYear();
 
   $('tl-decadal').innerHTML = tl.decadals.map((x, i) => `
-    <button class="tl-cell${i === state.decadalIdx ? ' active' : ''}${nowYear >= x.yearRange[0] && nowYear <= x.yearRange[1] ? ' now' : ''}"
+    <div class="tl-cell${i === state.decadalIdx ? ' active' : ''}${nowYear >= x.yearRange[0] && nowYear <= x.yearRange[1] ? ' now' : ''}"
       data-kind="decadal" data-i="${i}">
       <span class="a">${x.ageRange[0]}-${x.ageRange[1]}</span><span class="b">${esc(x.ganZhi)}</span>
-    </button>`).join('');
+    </div>`).join('');
 
   $('tl-year').innerHTML = d.years.map((y) => `
-    <button class="tl-cell${y.year === state.year ? ' active' : ''}${y.year === nowYear ? ' now' : ''}"
+    <div class="tl-cell${y.year === state.year ? ' active' : ''}${y.year === nowYear ? ' now' : ''}"
       data-kind="year" data-y="${y.year}">
       <span class="a">${y.year}</span><span class="b">${esc(y.ganZhi)}</span>
-    </button>`).join('');
+    </div>`).join('');
 
   $('tl-month').innerHTML = (state.monthCache[state.year] || []).map((m) => `
-    <button class="tl-cell${m.month === state.month ? ' active' : ''}" data-kind="month" data-m="${m.month}">
+    <div class="tl-cell${m.month === state.month ? ' active' : ''}" data-kind="month" data-m="${m.month}">
       <span class="a">${m.isLeapMonth ? '闰' : ''}${MONTH_NAMES[m.month-1]}</span><span class="b">${esc(m.ganZhi)}</span>
-    </button>`).join('');
+    </div>`).join('');
 }
 
 async function goToPeriod({ decadalIdx, year, month }) {
