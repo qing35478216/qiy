@@ -18,6 +18,13 @@ GET  /api/v1/chart       →  一张排好的命盘（浏览器直接看）
 
 排盘服务已装为 LaunchAgent `com.qiy.paipan`（开机自启、KeepAlive）。
 
+
+## 账号与历史
+
+- 登录直接复用 zhixiao 平台的账号体系（`/api/auth/login`、`/api/auth/me`、`/api/auth/logout`），没有独立注册。
+- 排盘历史存在 Qiythink 项目的 `ziwei_records` 表，按 `user_id` 归属，接口为 `/ziwei-api/history`。
+- 页面底部的「我的」：未登录显示登录表单，登录后显示历史排盘列表，点条目可重新排盘，可单条删除。
+
 ## 快速开始
 
 ```bash

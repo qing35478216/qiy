@@ -369,6 +369,16 @@ body {
 }
 .he-flow .it b { font-weight: 700; }
 .he-note { font-size: 10px; color: var(--faint); line-height: 1.7; margin-top: 8px; }
+.his-item {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  padding: 10px 0; border-bottom: 1px solid var(--card-line); cursor: pointer;
+}
+.his-item:last-child { border-bottom: 0; }
+.his-main { min-width: 0; }
+.his-name { font-size: 12px; color: var(--text); font-family: var(--serif); letter-spacing: .5px; }
+.his-sum { font-size: 9.5px; color: var(--faint); margin-top: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.his-del { font-size: 10px; color: var(--faint); padding: 4px 6px; flex: none; }
+.his-del:active { color: var(--cinnabar); }
 .he-sub { font-size: 10px; color: var(--muted); margin: 10px 0 6px; letter-spacing: .5px; }
 
 /* ── 底部导航 ── */
@@ -810,6 +820,37 @@ body {
       <div class="he-result" id="he-result"></div>
     </section>
 
+
+    <!-- 我的 -->
+    <section class="page" id="page-me">
+      <div class="res-head">
+        <span class="spacer"></span>
+        <span class="res-title">我 的</span>
+        <span class="spacer"></span>
+      </div>
+
+      <div id="me-login" class="he-person" style="margin:0 16px">
+        <div class="he-ph">登录 <span>与 zhixiao 账号互通</span></div>
+        <input class="input" id="me-user" placeholder="用户名" autocomplete="username" style="margin-bottom:10px">
+        <input class="input" id="me-pass" type="password" placeholder="密码" autocomplete="current-password" style="margin-bottom:12px">
+        <button class="primary" id="me-do-login">登 录</button>
+        <div class="he-note" style="text-align:center">还没有账号？<a href="/register" style="color:var(--gold-hi)">去注册</a></div>
+      </div>
+
+      <div id="me-profile" hidden>
+        <div class="he-card">
+          <h4>账 号</h4>
+          <div class="he-row"><span class="k">用户名</span><span class="v hi" id="me-name">—</span></div>
+          <div class="he-row"><span class="k">排盘记录</span><span class="v" id="me-count">0 条</span></div>
+          <button class="btn ghost" id="me-logout" style="width:100%;margin-top:10px;height:36px">退出登录</button>
+        </div>
+        <div class="he-card">
+          <h4>历 史 排 盘</h4>
+          <div id="me-history"><div class="he-note">加载中…</div></div>
+        </div>
+      </div>
+    </section>
+
     <!-- 结果页 -->
     <section class="page" id="page-result">
       <div class="res-head">
@@ -907,6 +948,8 @@ const state = {
   decadalIdx: 0, year: null, month: null, monthCache: {},
   horoscope: null, reqId: 0, selected: null,
   viewMode: 'natal',
+  me: null,
+  history: [],
   he: {
     a: { date: '1995-06-15', timeIndex: 6, gender: '男' },
     b: { date: '1996-03-08', timeIndex: 4, gender: '男' },
@@ -973,13 +1016,9 @@ function initForm() {
 
   document.querySelectorAll('.tabbar button').forEach((btn) => {
     btn.addEventListener('click', () => {
-      if (btn.dataset.tab === 'me') {
-        toast('该模块暂未开放');
-        return;
-      }
       document.querySelectorAll('.tabbar button').forEach((b) => b.classList.remove('active'));
       btn.classList.add('active');
-      showPage(btn.dataset.tab === 'he' ? 'he' : 'home');
+      showPage(btn.dataset.tab);
     });
   });
 
@@ -1040,6 +1079,7 @@ async function castChart() {
     renderResult();
     showPage('result');
     await initTimeline();
+    saveHistory();
   } catch (err) {
     toast(err.message);
   } finally {
@@ -1766,6 +1806,134 @@ function renderHeResult() {
   `;
 }
 
+
+/* ── 账号与历史 ── */
+async function loadMe() {
+  try {
+    const r = await fetch('/api/auth/me', { credentials: 'same-origin' });
+    const d = await r.json().catch(() => null);
+    state.me = (d && d.ok && d.data && d.data.user) ? d.data.user : null;
+  } catch { state.me = null; }
+  renderMe();
+}
+
+function renderMe() {
+  const logged = !!state.me;
+  $('me-login').hidden = logged;
+  $('me-profile').hidden = !logged;
+  if (logged) {
+    $('me-name').textContent = state.me.username || '';
+    loadHistory();
+  }
+}
+
+async function doLogin() {
+  const u = $('me-user').value.trim();
+  const p = $('me-pass').value;
+  if (!u || !p) { toast('请输入用户名和密码'); return; }
+  const btn = $('me-do-login');
+  const old = btn.textContent;
+  btn.textContent = '登录中…';
+  btn.disabled = true;
+  try {
+    const r = await fetch('/api/auth/login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ username: u, password: p }),
+      credentials: 'same-origin',
+    });
+    const d = await r.json();
+    if (!d.ok) throw new Error((d.error && d.error.message) || '登录失败');
+    state.me = d.data.user;
+    $('me-pass').value = '';
+    renderMe();
+    toast('登录成功');
+  } catch (e) {
+    toast(e.message);
+  } finally {
+    btn.textContent = old;
+    btn.disabled = false;
+  }
+}
+
+async function doLogout() {
+  try {
+    await fetch('/api/auth/logout', { method: 'POST', credentials: 'same-origin' });
+  } catch { /* ignore */ }
+  state.me = null;
+  state.history = [];
+  renderMe();
+  toast('已退出');
+}
+
+async function loadHistory() {
+  try {
+    const r = await fetch('/ziwei-api/history', { credentials: 'same-origin' });
+    const d = await r.json();
+    if (!d.ok) throw new Error(d.message || '加载失败');
+    state.history = d.items || [];
+    renderHistory();
+  } catch (e) {
+    $('me-history').innerHTML = `<div class="he-note">${esc(e.message)}</div>`;
+  }
+}
+
+function renderHistory() {
+  const items = state.history || [];
+  $('me-count').textContent = `${items.length} 条`;
+  if (!items.length) {
+    $('me-history').innerHTML = '<div class="he-note">还没有记录，排一张盘后会自动保存</div>';
+    return;
+  }
+  $('me-history').innerHTML = items.map((it) => `
+    <div class="his-item" data-load="${esc(it.birth)}" data-id="${it.id}">
+      <div class="his-main">
+        <div class="his-name">${esc(it.name || '未命名')}</div>
+        <div class="his-sum">${esc(it.summary)}</div>
+      </div>
+      <button class="his-del" data-del="${it.id}">删除</button>
+    </div>`).join('');
+}
+
+async function saveHistory() {
+  if (!state.me || !state.chart) return;
+  const sm = state.chart.summary;
+  try {
+    await fetch('/ziwei-api/history', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'same-origin',
+      body: JSON.stringify({
+        name: state.name || '',
+        birth: { date: state.date, timeIndex: state.timeIndex, gender: state.gender },
+        summary: `${sm.lunarDate} ${sm.time} · ${sm.chineseDate} · ${sm.fiveElementsClass}`,
+      }),
+    });
+    loadHistory();
+  } catch { /* ignore */ }
+}
+
+async function reopenHistory(raw) {
+  try {
+    const birth = JSON.parse(raw);
+    state.date = birth.date;
+    state.timeIndex = birth.timeIndex;
+    state.gender = birth.gender || '男';
+    const [y, m, d] = state.date.split('-').map(Number);
+    $('date-text').textContent = `${y} 年 ${m} 月 ${d} 日`;
+    document.querySelectorAll('#hours .hour').forEach((x, i) => {
+      x.classList.toggle('active', i === state.timeIndex);
+    });
+    document.querySelectorAll('#seg-gender button').forEach((b) => {
+      b.classList.toggle('active', b.dataset.g === state.gender);
+    });
+    await castChart();
+    showPage('result');
+  } catch {
+    toast('记录读取失败');
+  }
+}
+
 function initStarfield() {
   const box = $('starfield');
   let out = '';
@@ -1810,10 +1978,28 @@ $('btn-he').addEventListener('click', async () => {
   }
 });
 
+$('me-do-login').addEventListener('click', doLogin);
+$('me-logout').addEventListener('click', doLogout);
+$('me-pass').addEventListener('keydown', (e) => { if (e.key === 'Enter') doLogin(); });
+
+$('me-history').addEventListener('click', async (e) => {
+  const del = e.target.closest('[data-del]');
+  if (del) {
+    e.stopPropagation();
+    const id = del.dataset.del;
+    await fetch(`/ziwei-api/history/${id}`, { method: 'DELETE', credentials: 'same-origin' });
+    loadHistory();
+    return;
+  }
+  const item = e.target.closest('[data-load]');
+  if (item) reopenHistory(item.dataset.load);
+});
+
 /* 启动 */
 initStarfield();
 initForm();
 initHe();
+loadMe();
 </script>
 </body>
 </html>
