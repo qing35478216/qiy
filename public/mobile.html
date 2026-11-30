@@ -517,6 +517,64 @@ body {
 .tl-cell.active .b { color: #A08A45; }
 .tl-cell.now .a::after { content:'·今'; font-size: 7px; color: var(--cinnabar); }
 
+/* 日期轮盘 */
+.picker-mask {
+  position: absolute; inset: 0; z-index: 24; background: rgba(0,0,0,.62);
+  opacity: 0; transition: opacity .25s var(--ease);
+}
+.picker-mask.show { opacity: 1; }
+.picker-mask[hidden] { display: none; }
+.picker-sheet {
+  position: absolute; left: 0; right: 0; bottom: 0; z-index: 25;
+  background: #15141B; border-top: 1px solid rgba(255,255,255,.1);
+  border-radius: 20px 20px 0 0;
+  transform: translateY(100%); transition: transform .32s var(--ease);
+  padding-bottom: max(16px, env(safe-area-inset-bottom));
+  box-shadow: 0 -18px 50px rgba(0,0,0,.5);
+}
+.picker-sheet.open { transform: translateY(0); }
+.picker-sheet[hidden] { display: none; }
+.picker-head {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 14px 18px 12px; border-bottom: 1px solid var(--card-line);
+}
+.picker-head button { font-size: 12.5px; color: var(--muted); padding: 4px 2px; background: transparent; border: none; }
+.picker-head button.ok { color: var(--gold-hi); font-weight: 600; }
+.picker-head .title { font-family: var(--serif); font-size: 13px; letter-spacing: 2px; color: var(--text); }
+.picker-wheels {
+  position: relative; display: grid; grid-template-columns: 1.2fr .8fr .8fr;
+  height: 208px; padding: 0 16px;
+}
+.picker-center {
+  position: absolute; left: 16px; right: 16px; top: 84px; height: 40px;
+  border-top: 1px solid rgba(217,184,106,.28);
+  border-bottom: 1px solid rgba(217,184,106,.28);
+  background: rgba(217,184,106,.045);
+  pointer-events: none; border-radius: 6px;
+}
+.wheel-col {
+  height: 208px; overflow-y: auto; scroll-snap-type: y mandatory;
+  scrollbar-width: none; overscroll-behavior: contain;
+  -webkit-mask-image: linear-gradient(transparent, #000 26%, #000 74%, transparent);
+  mask-image: linear-gradient(transparent, #000 26%, #000 74%, transparent);
+  padding: 84px 0;
+}
+.wheel-col::-webkit-scrollbar { display: none; }
+.wheel-item {
+  height: 40px; display: grid; place-items: center;
+  scroll-snap-align: center; font-family: var(--serif);
+  font-size: 15px; color: var(--muted);
+  transition: color .18s, font-size .18s, text-shadow .18s;
+}
+.wheel-item.sel {
+  color: var(--gold-hi); font-size: 19px;
+  text-shadow: 0 0 14px rgba(240,216,154,.45);
+}
+.picker-hint {
+  text-align: center; font-size: 9.5px; color: var(--faint);
+  padding: 4px 0 2px; letter-spacing: .5px;
+}
+
 /* 四化飞星信息条 */
 .si-bar {
   margin: 12px 16px 0; padding: 10px 12px;
@@ -644,9 +702,8 @@ body {
 
         <div class="field">
           <label>公历生日 <em id="lunar-hint">农历 乙亥年 五月十八 午时</em></label>
-          <div class="date-wrap">
-            <div class="date-row"><span id="date-text">1995 年 6 月 15 日</span><span class="arrow">›</span></div>
-            <input type="date" id="f-date" value="1995-06-15">
+          <div class="date-row" id="date-btn">
+            <span id="date-text">1995 年 6 月 15 日</span><span class="arrow">›</span>
           </div>
         </div>
 
@@ -692,6 +749,22 @@ body {
         <div class="tl-row"><div class="tl-label">流月</div><div class="tl-cells" id="tl-month"></div></div>
       </div>
     </section>
+  </div>
+
+  <div class="picker-mask" id="picker-mask" hidden></div>
+  <div class="picker-sheet" id="picker-sheet" hidden>
+    <div class="picker-head">
+      <button id="picker-cancel">取消</button>
+      <span class="title">选择公历生日</span>
+      <button class="ok" id="picker-ok">确定</button>
+    </div>
+    <div class="picker-wheels">
+      <div class="picker-center"></div>
+      <div class="wheel-col" id="wheel-year"></div>
+      <div class="wheel-col" id="wheel-month"></div>
+      <div class="wheel-col" id="wheel-day"></div>
+    </div>
+    <div class="picker-hint">上下滑动选择 · 年 / 月 / 日</div>
   </div>
 
   <nav class="tabbar">
@@ -793,11 +866,18 @@ function initForm() {
     state.gender = b.dataset.g;
   });
 
-  $('f-date').addEventListener('change', (e) => {
-    state.date = e.target.value;
-    const [y, m, d] = state.date.split('-').map(Number);
-    $('date-text').textContent = `${y} 年 ${m} 月 ${d} 日`;
-    updateLunarHint();
+  $('date-btn').addEventListener('click', openPicker);
+  $('picker-cancel').addEventListener('click', closePicker);
+  $('picker-mask').addEventListener('click', closePicker);
+  $('picker-ok').addEventListener('click', confirmPicker);
+  ['year', 'month', 'day'].forEach((part) => {
+    $(`wheel-${part}`).addEventListener('scroll', () => {
+      window.clearTimeout($(`wheel-${part}`)._t);
+      $(`wheel-${part}`)._t = window.setTimeout(() => {
+        syncWheelSelection(part);
+        if (part !== 'day') rebuildDays();
+      }, 90);
+    }, { passive: true });
   });
 
   $('extra-toggle').addEventListener('click', () => {
@@ -1310,6 +1390,95 @@ function initTilt() {
     tiltRaf = requestAnimationFrame(loop);
   };
   loop();
+}
+
+/* ── 日期轮盘 ── */
+const WHEEL_H = 40;
+let pickerDraft = { y: 1995, m: 6, d: 15 };
+
+function wheelValues(part) {
+  if (part === 'year') {
+    const out = [];
+    for (let y = 1930; y <= new Date().getFullYear(); y += 1) out.push(y);
+    return out;
+  }
+  if (part === 'month') return Array.from({ length: 12 }, (_, i) => i + 1);
+  const max = new Date(pickerDraft.y, pickerDraft.m, 0).getDate();
+  return Array.from({ length: max }, (_, i) => i + 1);
+}
+
+function fillWheel(part, selected) {
+  const col = $(`wheel-${part}`);
+  const values = wheelValues(part);
+  let idx = values.indexOf(selected);
+  if (idx < 0) idx = 0;
+  col.innerHTML = values.map((v) =>
+    `<div class="wheel-item" data-v="${v}">${part === 'year' ? v + ' 年' : part === 'month' ? v + ' 月' : v + ' 日'}</div>`
+  ).join('');
+  col.scrollTop = idx * WHEEL_H;
+  syncWheelSelection(part);
+}
+
+function selectedOf(part) {
+  const col = $(`wheel-${part}`);
+  const items = [...col.querySelectorAll('.wheel-item')];
+  if (!items.length) return 1;
+  const idx = Math.max(0, Math.min(items.length - 1, Math.round(col.scrollTop / WHEEL_H)));
+  items.forEach((el, i) => el.classList.toggle('sel', i === idx));
+  return Number(items[idx].dataset.v);
+}
+
+function syncWheelSelection(part) {
+  const col = $(`wheel-${part}`);
+  const items = [...col.querySelectorAll('.wheel-item')];
+  const idx = Math.max(0, Math.min(items.length - 1, Math.round(col.scrollTop / WHEEL_H)));
+  items.forEach((el, i) => el.classList.toggle('sel', i === idx));
+  if (items[idx]) {
+    const key = part === 'year' ? 'y' : part === 'month' ? 'm' : 'd';
+    pickerDraft[key] = Number(items[idx].dataset.v);
+  }
+}
+
+function rebuildDays() {
+  const d = selectedOf('day');
+  const max = new Date(pickerDraft.y, pickerDraft.m, 0).getDate();
+  pickerDraft.d = Math.min(d, max);
+  fillWheel('day', pickerDraft.d);
+}
+
+function openPicker() {
+  const [y, m, d] = state.date.split('-').map(Number);
+  pickerDraft = { y, m, d };
+  const mask = $('picker-mask');
+  const sheet = $('picker-sheet');
+  mask.hidden = false;
+  sheet.hidden = false;
+  requestAnimationFrame(() => {
+    mask.classList.add('show');
+    sheet.classList.add('open');
+    fillWheel('year', y);
+    fillWheel('month', m);
+    fillWheel('day', d);
+  });
+}
+
+function closePicker() {
+  const mask = $('picker-mask');
+  const sheet = $('picker-sheet');
+  mask.classList.remove('show');
+  sheet.classList.remove('open');
+  setTimeout(() => { mask.hidden = true; sheet.hidden = true; }, 330);
+}
+
+function confirmPicker() {
+  const y = selectedOf('year');
+  const m = selectedOf('month');
+  const max = new Date(y, m, 0).getDate();
+  const d = Math.min(selectedOf('day'), max);
+  state.date = `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+  $('date-text').textContent = `${y} 年 ${m} 月 ${d} 日`;
+  updateLunarHint();
+  closePicker();
 }
 
 function initStarfield() {
