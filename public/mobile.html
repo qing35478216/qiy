@@ -477,8 +477,8 @@ body {
 }
 .w-palace .wg { font-family: var(--serif); font-size: 8.5px; color: var(--faint); margin-left: 2px; }
 .w-palace .ws {
-  font-family: var(--serif); font-size: 13.5px; color: var(--text);
-  line-height: 1.4; white-space: nowrap;
+  font-family: var(--serif); font-size: 15px; color: var(--text);
+  line-height: 1.45; white-space: nowrap;
   text-shadow: 0 0 8px rgba(242,231,214,.16);
 }
 .w-palace .ws i { font-size: 7.5px; color: var(--faint); font-style: normal; }
@@ -495,10 +495,14 @@ body {
 }
 .w-palace .wl .dc { color: var(--violet); }
 .w-palace .wl .yc { color: var(--ke); }
-.w-palace .wp {
+.w-palace .wc {
+  display: flex; flex-direction: column; align-items: center; gap: 1px;
   font-size: 8.5px; color: var(--gold-hi); letter-spacing: .2px;
-  margin: 2px 0 3px; white-space: nowrap;
+  margin: 3px 0 4px; white-space: nowrap; line-height: 1.35;
 }
+.w-palace .wc .nm { font-size: 8px; }
+.w-palace .wc .dc { color: var(--violet); }
+.w-palace .wc .yc { color: var(--ke); }
 .w-palace .we { font-family: var(--serif); font-size: 8px; color: var(--faint); letter-spacing: 2px; }
 
 /* 结果页运限条 */
@@ -1051,27 +1055,26 @@ function renderMiniBoard() {
     const top = (py / 400 * 100).toFixed(2) + '%';
 
     const majors = p.majorStars || [];
-    const minors = p.minorStars || [];
 
-    const starLine = (s, minor) => {
+    const starLine = (s) => {
       const cls = { 禄: 'lu', 权: 'quan', 科: 'ke', 忌: 'ji' }[s.mutagen] || '';
-      return `<div class="ws${minor ? ' minor' : ''}">${esc(s.name)}${s.brightness ? `<i>${esc(s.brightness)}</i>` : ''}${s.mutagen ? `<b class="${cls}">${s.mutagen}</b>` : ''}</div>`;
+      return `<div class="ws">${esc(s.name)}${s.brightness ? `<i>${esc(s.brightness)}</i>` : ''}${s.mutagen ? `<b class="${cls}">${s.mutagen}</b>` : ''}</div>`;
     };
 
     const z = p.isSoulPalace ? 22 : (pi % 3 === 0 ? 12 : pi % 3 === 1 ? 6 : 2);
     return `<div class="w-palace" data-i="${p.index}" style="left:${left};top:${top};--z:${z}px;animation-delay:${(pi * 45)}ms">
       <div class="wh">${esc(p.name)}<span class="wg">${esc(p.heavenlyStem)}${esc(p.earthlyBranch)}</span></div>
-      ${state.viewMode === 'decadal' && decNames?.[p.index] ? `<div class="wl"><span class="dc">限·${esc(decNames[p.index])}</span></div>` : ''}
-      ${state.viewMode === 'yearly' && yearNames?.[p.index] ? `<div class="wl"><span class="yc">年·${esc(yearNames[p.index])}</span></div>` : ''}
-      ${periodLabel(p) ? `<div class="wp">${esc(periodLabel(p))}</div>` : ''}
+      ${(state.viewMode !== 'natal' && (periodLabel(p) || (state.viewMode === 'decadal' ? decNames?.[p.index] : yearNames?.[p.index]))) ? `<div class="wc">
+        ${state.viewMode === 'decadal' && decNames?.[p.index] ? `<span class="nm dc">限·${esc(decNames[p.index])}</span>` : ''}
+        ${state.viewMode === 'yearly' && yearNames?.[p.index] ? `<span class="nm yc">年·${esc(yearNames[p.index])}</span>` : ''}
+        ${periodLabel(p) ? `<span>${esc(periodLabel(p))}</span>` : ''}
+      </div>` : ''}
       ${majors.length ? majors.map((s) => starLine(s)).join('') : '<div class="we">空宫</div>'}
-      ${minors.slice(0, 1).map((s) => starLine(s, true)).join('')}
     </div>`;
   }).join('');
 
   const s = c.summary;
   const center = `<div class="wheel-core">
-    <div class="t">紫微斗數</div>
     <div class="p">${esc(s.chineseDate)}</div>
     <div class="l">${esc(s.fiveElementsClass)}<br>命主${esc(s.soul)} · 身主${esc(s.body)}</div>
   </div>`;
