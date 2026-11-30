@@ -379,6 +379,41 @@ body {
 .his-sum { font-size: 9.5px; color: var(--faint); margin-top: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .his-del { font-size: 10px; color: var(--faint); padding: 4px 6px; flex: none; }
 .his-del:active { color: var(--cinnabar); }
+/* AI 解读 */
+.ai-card {
+  margin: 14px 16px 0; padding: 14px;
+  background: var(--card); border: 1px solid var(--card-line);
+  border-radius: 14px; backdrop-filter: blur(14px);
+}
+.ai-quick { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0; }
+.ai-quick button {
+  padding: 6px 11px; border-radius: 14px; font-size: 10.5px;
+  background: rgba(255,255,255,.05); color: var(--muted); border: none;
+}
+.ai-quick button:active { background: rgba(217,184,106,.16); color: var(--gold-hi); }
+.ai-input-row { display: flex; gap: 8px; }
+.ai-input-row input {
+  flex: 1; height: 40px; padding: 0 12px; border-radius: 10px;
+  background: var(--input); border: 1px solid var(--input-line);
+  color: var(--text); font-size: 12px; font-family: inherit;
+}
+.ai-input-row input:focus { outline: none; border-color: rgba(217,184,106,.4); }
+.ai-input-row button {
+  flex: none; width: 58px; height: 40px; border-radius: 10px;
+  background: linear-gradient(120deg,#F0D89A,#D9B86A);
+  color: #1A1508; font-size: 12px; font-weight: 600; border: none;
+}
+.ai-answer {
+  margin-top: 12px; font-size: 11.5px; line-height: 1.85;
+  color: var(--ink-2); white-space: pre-wrap; word-break: break-word;
+  max-height: 320px; overflow-y: auto;
+}
+.ai-answer:empty { display: none; }
+.ai-tip { font-size: 10px; color: var(--faint); line-height: 1.7; margin-top: 8px; }
+.ai-copy {
+  font-size: 10px; color: var(--gold); text-align: right; margin-top: 8px;
+}
+
 .me-tabs {
   display: grid; grid-template-columns: 1fr 1fr; gap: 6px;
   background: rgba(255,255,255,.04); padding: 4px; border-radius: 10px;
@@ -890,6 +925,21 @@ body {
       </div>
       <div class="res-info" id="res-info"></div>
       <div class="mini-board" id="mini-board"></div>
+      <div class="ai-card" id="ai-card">
+        <div class="he-ph">AI 解读 <span>基于当前盘面提问，消耗 AI 积分</span></div>
+        <div class="ai-quick">
+          <button data-q="这张盘的核心格局与性格是什么？">核心格局</button>
+          <button data-q="事业和财运怎么走？">事业财运</button>
+          <button data-q="感情与婚姻怎么看？">感情婚姻</button>
+          <button data-q="当前大限与今年的运势如何？">当前运势</button>
+        </div>
+        <div class="ai-input-row">
+          <input id="ai-input" placeholder="想问什么？">
+          <button id="ai-send">发送</button>
+        </div>
+        <div class="ai-answer" id="ai-answer"></div>
+        <div class="ai-copy" id="ai-copy">复制盘面文本 ›</div>
+      </div>
       <div class="tl" id="tl-wrap">
         <div class="tl-row"><div class="tl-label">大限</div><div class="tl-cells" id="tl-decadal"></div></div>
         <div class="tl-row"><div class="tl-label">流年</div><div class="tl-cells" id="tl-year"></div></div>
@@ -989,6 +1039,54 @@ const state = {
 
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+
+
+async function copyText(text) {
+  try {
+    if (navigator.clipboard?.writeText && window.isSecureContext) {
+      await navigator.clipboard.writeText(text);
+      return true;
+    }
+  } catch { /* 降级 */ }
+
+  try {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.setAttribute('readonly', '');
+    ta.style.cssText = 'position:fixed;top:-9999px;left:-9999px;opacity:0';
+    document.body.appendChild(ta);
+    ta.select();
+    ta.setSelectionRange(0, text.length);
+    const ok = document.execCommand && document.execCommand('copy');
+    document.body.removeChild(ta);
+    if (ok) return true;
+  } catch { /* 降级 */ }
+
+  showCopyDialog(text);
+  return false;
+}
+
+function showCopyDialog(text) {
+  $('copy-text').value = text;
+  openOverlay('copy-overlay');
+  setTimeout(() => {
+    const ta = $('copy-text');
+    ta.focus();
+    ta.select();
+  }, 60);
+}
+
+function openOverlay(id) {
+  const el = $(id);
+  el.hidden = false;
+  requestAnimationFrame(() => el.classList.add('show'));
+}
+
+function closeOverlay(id) {
+  const el = $(id);
+  el.classList.remove('show');
+  setTimeout(() => { el.hidden = true; }, 260);
+}
 
 function toast(msg) {
   const el = $('toast');
@@ -1988,6 +2086,117 @@ async function reopenHistory(raw) {
   }
 }
 
+
+/* ── 盘面文本（给 AI）── */
+function fmtStarForText(star, palace) {
+  const b = star.brightness ? `[${star.brightness}]` : '';
+  let m = '';
+  if (star.mutagen) m += `[生年${star.mutagen}]`;
+  const opp = state.chart.palaces[(palace.index + 6) % 12];
+  const ownSi = SIHUA[palace.heavenlyStem] || [];
+  const oppSi = SIHUA[opp && opp.heavenlyStem] || [];
+  const i1 = ownSi.indexOf(star.name);
+  if (i1 >= 0) m += `[↓${SI_KINDS[i1]}]`;
+  const i2 = oppSi.indexOf(star.name);
+  if (i2 >= 0) m += `[↑${SI_KINDS[i2]}]`;
+  return `${star.name}${b}${m}`;
+}
+
+function buildChartText(chart, h) {
+  if (!chart) return '';
+  const s = chart.summary;
+  const L = [];
+  L.push('├符号定义│ ├(↓:离心自化)│ └(↑:向心自化，从对宫化入)');
+  L.push('├基本信息');
+  L.push(`│ ├性别 : ${s.gender}`);
+  L.push(`│ ├阳历 : ${s.solarDate} ${s.time}`);
+  L.push(`│ ├农历时间 : ${s.lunarDate} ${s.time}`);
+  L.push(`│ ├四柱 : ${s.chineseDate}`);
+  L.push(`│ ├五行局数 : ${s.fiveElementsClass}`);
+  L.push(`│ └身主:${s.body}; 命主:${s.soul}; 身宫:${chart.palaces.find((x) => x.isBodyPalace)?.name || ''}`);
+  L.push('├命盘十二宫');
+
+  chart.palaces.forEach((p, i) => {
+    const last = i === chart.palaces.length - 1;
+    const tags = `${p.isBodyPalace ? '[身宫]' : ''}`;
+    L.push(`│ ${last ? '└' : '├'}${p.name}[${p.heavenlyStem}${p.earthlyBranch}]${tags}`);
+    const majors = (p.majorStars || []).map((x) => fmtStarForText(x, p)).join(',') || '无';
+    const minors = (p.minorStars || []).map((x) => fmtStarForText(x, p)).join(',') || '无';
+    const adjs = (p.adjectiveStars || []).map((x) => x.name).join(',') || '无';
+    L.push(`│ │ ├主星 : ${majors}`);
+    L.push(`│ │ ├辅星 : ${minors}`);
+    L.push(`│ │ ├小星 : ${adjs}`);
+    L.push(`│ │ ├大限 : ${p.decadal?.range?.[0] ?? ''}-${p.decadal?.range?.[1] ?? ''}虚岁`);
+    L.push(`│ │ └流年 : ${(p.ages || []).slice(0, 6).join(',')}虚岁`);
+  });
+
+  if (h) {
+    L.push('├当前运限');
+    L.push(`│ ├大限 : ${h.decadal.heavenlyStem}${h.decadal.earthlyBranch}（本命${chart.palaces.find((x) => x.index === h.decadal.index)?.name || ''}）`);
+    L.push(`│ ├流年 : ${h.yearly.heavenlyStem}${h.yearly.earthlyBranch}`);
+    L.push(`│ ├虚岁 : ${h.age.nominalAge}`);
+    const mut = ['禄', '权', '科', '忌']
+      .map((k, i2) => (h.yearly.mutagen?.[i2] ? `${h.yearly.mutagen[i2]}${k}` : ''))
+      .filter(Boolean).join(' ');
+    L.push(`│ └流年四化 : ${mut}`);
+  }
+  return L.join('\n');
+}
+
+let agentCodeCache = null;
+async function pickAgentCode() {
+  if (agentCodeCache) return agentCodeCache;
+  try {
+    const r = await fetch('/api/agents', { credentials: 'same-origin' });
+    const d = await r.json();
+    const list = Array.isArray(d.data) ? d.data : (d.data?.items || []);
+    const hit =
+      list.find((a) => /紫微|斗数/.test(`${a.name || ''}${a.description || ''}`)) ||
+      list.find((a) => a.code === 'ziwei01') ||
+      list.find((a) => /命理|算命|占卜/.test(`${a.name || ''}${a.description || ''}`)) ||
+      list[0];
+    agentCodeCache = hit?.code || 'ziwei01';
+  } catch {
+    agentCodeCache = 'astroqiythink';
+  }
+  return agentCodeCache;
+}
+
+async function askAI(preset) {
+  if (!state.me) { toast('请先在「我的」里登录'); return; }
+  const q = (preset || $('ai-input').value || '').trim();
+  if (!q) { toast('请输入问题'); return; }
+  if (!state.chart) { toast('先排一张盘'); return; }
+
+  const box = $('ai-answer');
+  const btn = $('ai-send');
+  box.textContent = '思考中…';
+  btn.disabled = true;
+  try {
+    const text = buildChartText(state.chart, state.horoscope);
+    const code = await pickAgentCode();
+    const r = await fetch('/api/chat', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'same-origin',
+      body: JSON.stringify({
+        agent_code: code,
+        message: `下面是一个人的紫微斗数命盘数据（符号：↓离心自化，↑向心自化）：\n${text}\n\n请基于这张盘回答：${q}\n\n要求：先说结论再说理由，用日常语言，不要堆术语。`,
+      }),
+    });
+    const d = await r.json();
+    if (!d.ok) throw new Error((d.error && d.error.message) || '请求失败');
+    box.textContent = d.data.answer || '（空回答）';
+    if (typeof d.data.remaining === 'number') {
+      $('me-quota').textContent = `${d.data.remaining} 点`;
+    }
+  } catch (e) {
+    box.textContent = '出错了：' + e.message;
+  } finally {
+    btn.disabled = false;
+  }
+}
+
 function initStarfield() {
   const box = $('starfield');
   let out = '';
@@ -2030,6 +2239,17 @@ $('btn-he').addEventListener('click', async () => {
     btn.textContent = old;
     btn.disabled = false;
   }
+});
+
+$('ai-send').addEventListener('click', () => askAI());
+$('ai-input').addEventListener('keydown', (e) => { if (e.key === 'Enter') askAI(); });
+document.querySelectorAll('.ai-quick button').forEach((b) => {
+  b.addEventListener('click', () => askAI(b.dataset.q));
+});
+$('ai-copy').addEventListener('click', async () => {
+  if (!state.chart) { toast('先排一张盘'); return; }
+  await copyText(buildChartText(state.chart, state.horoscope));
+  toast('盘面文本已复制');
 });
 
 $('me-do-login').addEventListener('click', doAuth);
