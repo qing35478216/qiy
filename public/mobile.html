@@ -368,6 +368,8 @@ body {
   font-size: 10px; color: var(--muted);
 }
 .he-flow .it b { font-weight: 700; }
+.he-note { font-size: 10px; color: var(--faint); line-height: 1.7; margin-top: 8px; }
+.he-sub { font-size: 10px; color: var(--muted); margin: 10px 0 6px; letter-spacing: .5px; }
 
 /* ── 底部导航 ── */
 .tabbar {
@@ -1592,6 +1594,52 @@ function confirmPicker() {
   closePicker();
 }
 
+
+/* ── 合盘辅助 ── */
+const STAR_FAMILY = {
+  七杀: '杀破狼', 破军: '杀破狼', 贪狼: '杀破狼',
+  天机: '机月同梁', 太阴: '机月同梁', 天同: '机月同梁', 天梁: '机月同梁',
+  紫微: '紫府相', 天府: '紫府相', 天相: '紫府相',
+  太阳: '紫府相', 武曲: '紫府相', 廉贞: '紫府相', 巨门: '紫府相',
+};
+const LIUHE = { 子:'丑', 丑:'子', 寅:'亥', 亥:'寅', 卯:'戌', 戌:'卯', 辰:'酉', 酉:'辰', 巳:'申', 申:'巳', 午:'未', 未:'午' };
+const GOOD_PALACES = ['命宫', '夫妻', '福德', '田宅'];
+const BAD_PALACES = ['命宫', '迁移', '夫妻', '官禄'];
+
+function majorNames(palace) {
+  return (palace?.majorStars || []).map((x) => x.name);
+}
+function familyOf(palace) {
+  const names = majorNames(palace);
+  return STAR_FAMILY[names[0]] || (names[0] ? '其他' : '空宫');
+}
+function findPalaceByName(chart, name) {
+  return chart.palaces.find((p) => p.name === name);
+}
+function findStarIn(chart, starName) {
+  return chart.palaces.find((p) =>
+    [...(p.majorStars || []), ...(p.minorStars || [])].some((s) => s.name === starName));
+}
+function relationBetween(p1, p2) {
+  if (!p1 || !p2) return '—';
+  const diff = Math.abs(p1.index - p2.index);
+  const d = Math.min(diff, 12 - diff);
+  if (d === 0) return '同宫';
+  if (d === 6) return '相冲';
+  if (LIUHE[p1.earthlyBranch] === p2.earthlyBranch) return '六合';
+  if (d === 4 || d === 8) return '三合';
+  return '一般';
+}
+function spouseEcho(selfChart, otherChart) {
+  // 自己的夫妻宫主星是否出现在对方命宫
+  const spouse = findPalaceByName(selfChart, '夫妻');
+  const otherSoul = otherChart.palaces.find((p) => p.isSoulPalace);
+  const spouseStars = majorNames(spouse);
+  const otherStars = majorNames(otherSoul);
+  const hit = spouseStars.filter((n) => otherStars.includes(n));
+  return { spouseStars, hit };
+}
+
 function initHe() {
   ['a', 'b'].forEach((person) => {
     const defaultIdx = person === 'a' ? 6 : 4;
@@ -1639,43 +1687,81 @@ function renderHeResult() {
 
   const soulA = ca.palaces.find((p) => p.isSoulPalace);
   const soulB = cb.palaces.find((p) => p.isSoulPalace);
-  const spouseA = ca.palaces.find((p) => p.name === '夫妻');
-  const spouseB = cb.palaces.find((p) => p.name === '夫妻');
-  const aInB = cb.palaces.find((p) => p.earthlyBranch === soulA?.earthlyBranch);
-  const bInA = ca.palaces.find((p) => p.earthlyBranch === soulB?.earthlyBranch);
+  const spouseA = findPalaceByName(ca, '夫妻');
+  const spouseB = findPalaceByName(cb, '夫妻');
+  const fortuneA = findPalaceByName(ca, '福德');
+  const fortuneB = findPalaceByName(cb, '福德');
+  const moneyA = findPalaceByName(ca, '财帛');
+  const moneyB = findPalaceByName(cb, '财帛');
 
   const stemA = ca.chineseDate.split(' ')[0][0];
   const stemB = cb.chineseDate.split(' ')[0][0];
+  const branchA = ca.chineseDate.split(' ')[0][1];
+  const branchB = cb.chineseDate.split(' ')[0][1];
 
-  const flow = (stem, toChart) => (SIHUA[stem] || []).map((name, i) => {
+  const echoA = spouseEcho(ca, cb);
+  const echoB = spouseEcho(cb, ca);
+
+  const famA = familyOf(soulA);
+  const famB = familyOf(soulB);
+  const famNote = famA === famB
+    ? `同属「${famA}」星系，价值观接近，容易成为思想同盟`
+    : `一方${famA}、一方${famB}，一静一动，互补但需要磨合`;
+
+  const flow = (stem, toChart, fromLabel) => (SIHUA[stem] || []).map((name, i) => {
     const kind = SI_KINDS[i];
-    const target = toChart.palaces.find((p) =>
-      [...(p.majorStars || []), ...(p.minorStars || [])].some((s) => s.name === name));
-    return `<div class="it" style="color:${SI_COLORS[kind]}"><b>${kind}</b> ${esc(name)} → ${target ? esc(target.name) : '—'}</div>`;
+    const target = findStarIn(toChart, name);
+    const pn = target?.name || '—';
+    let mark = '';
+    if (kind === '忌' && BAD_PALACES.includes(pn)) mark = ' ⚠';
+    if (kind === '禄' && GOOD_PALACES.includes(pn)) mark = ' ★';
+    return `<div class="it" style="color:${SI_COLORS[kind]}"><b>${kind}</b> ${esc(name)} → ${esc(pn)}${mark}</div>`;
   }).join('');
+
+  const taiSuiInB = cb.palaces.find((p) => p.earthlyBranch === branchA);
+  const taiSuiInA = ca.palaces.find((p) => p.earthlyBranch === branchB);
+
+  const box = (l, n, d) => `<div class="box"><div class="l">${l}</div><div class="n">${n}</div><div class="d">${d}</div></div>`;
 
   $('he-result').innerHTML = `
     <div class="he-card">
-      <h4>命 宫 互 落</h4>
+      <h4>一 · 星曜呼应（性格与缘分）</h4>
       <div class="he-pair">
-        <div class="box"><div class="l">甲方命宫</div><div class="n">${esc(soulA?.heavenlyStem || '')}${esc(soulA?.earthlyBranch || '')}</div><div class="d">落乙方 ${esc(aInB?.name || '—')} 宫</div></div>
-        <div class="box"><div class="l">乙方命宫</div><div class="n">${esc(soulB?.heavenlyStem || '')}${esc(soulB?.earthlyBranch || '')}</div><div class="d">落甲方 ${esc(bInA?.name || '—')} 宫</div></div>
+        ${box('甲方命宫', esc(majorNames(soulA).join(' / ') || '空宫'), famA)}
+        ${box('乙方命宫', esc(majorNames(soulB).join(' / ') || '空宫'), famB)}
       </div>
+      <div class="he-note">${esc(famNote)}</div>
+      <div class="he-row"><span class="k">甲方夫妻宫 ↔ 乙方命宫</span><span class="v${echoA.hit.length ? ' hi' : ''}">${echoA.hit.length ? '呼应：' + esc(echoA.hit.join('、')) : '未直接呼应'}</span></div>
+      <div class="he-row"><span class="k">乙方夫妻宫 ↔ 甲方命宫</span><span class="v${echoB.hit.length ? ' hi' : ''}">${echoB.hit.length ? '呼应：' + esc(echoB.hit.join('、')) : '未直接呼应'}</span></div>
+      <div class="he-row"><span class="k">甲方福德宫</span><span class="v">${esc(majorNames(fortuneA).join(' / ') || '空宫')}</span></div>
+      <div class="he-row"><span class="k">乙方福德宫</span><span class="v">${esc(majorNames(fortuneB).join(' / ') || '空宫')}</span></div>
     </div>
+
     <div class="he-card">
-      <h4>夫 妻 宫</h4>
-      <div class="he-pair">
-        <div class="box"><div class="l">甲方夫妻</div><div class="n">${esc(starsOf(spouseA))}</div><div class="d">${esc(spouseA?.heavenlyStem || '')}${esc(spouseA?.earthlyBranch || '')}</div></div>
-        <div class="box"><div class="l">乙方夫妻</div><div class="n">${esc(starsOf(spouseB))}</div><div class="d">${esc(spouseB?.heavenlyStem || '')}${esc(spouseB?.earthlyBranch || '')}</div></div>
-      </div>
-    </div>
-    <div class="he-card">
-      <h4>${esc(stemA)} 干四化 · 甲方飞入乙方</h4>
+      <h4>二 · 四化互飞（能量流向）</h4>
+      <div class="he-note">化禄落命/夫妻/福德/田宅为吉（★），化忌落命/迁移/夫妻/官禄需经营（⚠）</div>
+      <div class="he-sub">${esc(stemA)}干 · 甲方飞入乙方</div>
       <div class="he-flow">${flow(stemA, cb)}</div>
-    </div>
-    <div class="he-card">
-      <h4>${esc(stemB)} 干四化 · 乙方飞入甲方</h4>
+      <div class="he-sub">${esc(stemB)}干 · 乙方飞入甲方</div>
       <div class="he-flow">${flow(stemB, ca)}</div>
+    </div>
+
+    <div class="he-card">
+      <h4>三 · 太岁入卦（对方进入你盘的位置）</h4>
+      <div class="he-pair">
+        ${box('甲方太岁 · ' + branchA, esc(taiSuiInB?.name || '—'), '与乙方命宫：' + relationBetween(taiSuiInB, soulB))}
+        ${box('乙方太岁 · ' + branchB, esc(taiSuiInA?.name || '—'), '与甲方命宫：' + relationBetween(taiSuiInA, soulA))}
+      </div>
+      <div class="he-note">三合/六合表示容易走近，相冲则初期吸引力弱、需外力促成</div>
+    </div>
+
+    <div class="he-card">
+      <h4>四 · 关系维度对照</h4>
+      <div class="he-row"><span class="k">性格（命/身）</span><span class="v">${esc(famA)} × ${esc(famB)}</span></div>
+      <div class="he-row"><span class="k">情感（夫妻）</span><span class="v">${esc(majorNames(spouseA).join(' / ') || '空宫')} × ${esc(majorNames(spouseB).join(' / ') || '空宫')}</span></div>
+      <div class="he-row"><span class="k">精神（福德）</span><span class="v">${esc(majorNames(fortuneA).join(' / ') || '空宫')} × ${esc(majorNames(fortuneB).join(' / ') || '空宫')}</span></div>
+      <div class="he-row"><span class="k">财务（财帛）</span><span class="v">${esc(majorNames(moneyA).join(' / ') || '空宫')} × ${esc(majorNames(moneyB).join(' / ') || '空宫')}</span></div>
+      <div class="he-note">合盘看的是结构与相处模式，不是判决。★为助益点，⚠为需要经营处。</div>
     </div>
   `;
 }
