@@ -1,0 +1,933 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>紫微斗數 · 起盘</title>
+<style>
+:root {
+  --bg: #0B0A0F;
+  --bg-soft: #100F15;
+  --card: rgba(255,255,255,.035);
+  --card-line: rgba(255,255,255,.075);
+  --input: #15141B;
+  --input-line: rgba(255,255,255,.07);
+  --gold: #C9A227;
+  --gold-hi: #E5C06A;
+  --gold-dim: rgba(201,162,39,.13);
+  --text: #F2EDE3;
+  --muted: #8D877B;
+  --faint: #5E5A52;
+  --cinnabar: #C8503A;
+  --lu: #5C9A78;
+  --quan: #8B6BB0;
+  --ke: #5A85B8;
+  --ji: #C8503A;
+  --serif: "Songti SC", "STSong", "Noto Serif SC", serif;
+  --sans: -apple-system, BlinkMacSystemFont, "PingFang SC", "Helvetica Neue", sans-serif;
+  --ease: cubic-bezier(.2, 0, 0, 1);
+}
+* { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+html, body { height: 100%; }
+body {
+  background: #050508; color: var(--text); font-family: var(--sans);
+  display: flex; align-items: center; justify-content: center;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* 手机外框（桌面预览用） */
+.phone {
+  position: relative;
+  width: 390px; height: 844px;
+  background: var(--bg);
+  border: 1px solid rgba(255,255,255,.08);
+  border-radius: 44px;
+  overflow: hidden;
+  box-shadow: 0 40px 100px rgba(0,0,0,.7);
+}
+@media (max-width: 500px) {
+  body { display: block; background: var(--bg); }
+  .app { top: 0; }
+  .phone { width: 100%; height: 100dvh; border: 0; border-radius: 0; box-shadow: none; }
+}
+
+/* 状态栏 */
+.statusbar {
+  height: 44px; padding: 0 28px;
+  display: flex; align-items: center; justify-content: space-between;
+  font-size: 13px; font-weight: 600; letter-spacing: .3px;
+  position: relative; z-index: 5;
+}
+.statusbar .sb-left { display: flex; align-items: center; gap: 6px; }
+.statusbar .sb-right { display: flex; align-items: center; gap: 5px; font-size: 12px; }
+.statusbar .battery {
+  width: 22px; height: 11px; border: 1px solid rgba(255,255,255,.6);
+  border-radius: 3px; padding: 1px; position: relative;
+}
+.statusbar .battery::after {
+  content:''; position: absolute; right: -3px; top: 3px;
+  width: 2px; height: 5px; background: rgba(255,255,255,.6); border-radius: 0 1px 1px 0;
+}
+.statusbar .battery i { display: block; height: 100%; width: 84%; background: #fff; border-radius: 1px; }
+@media (max-width: 500px) { .statusbar { display: none; } }
+
+/* 小程序胶囊 */
+.capsule {
+  position: absolute; top: 50px; right: 16px; z-index: 6;
+  display: flex; align-items: center; gap: 10px;
+  padding: 7px 12px; border-radius: 18px;
+  background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.09);
+  font-size: 15px; color: rgba(255,255,255,.7);
+}
+.capsule .dots { letter-spacing: 1px; }
+.capsule .ring {
+  width: 15px; height: 15px; border: 1.6px solid rgba(255,255,255,.7);
+  border-radius: 50%; position: relative;
+}
+.capsule .ring::after {
+  content:''; position: absolute; inset: 3.5px;
+  background: rgba(255,255,255,.7); border-radius: 50%;
+}
+
+/* 滚动容器 */
+.app {
+  position: absolute; top: 44px; left: 0; right: 0; bottom: 0; overflow-y: auto; overscroll-behavior: contain;
+  padding-bottom: 96px;
+}
+.app::-webkit-scrollbar { display: none; }
+
+.page { display: none; }
+.page.active { display: block; animation: slideUp .3s var(--ease); }
+@keyframes slideUp { from { transform: translateY(6px); } to { transform: none; } }
+
+/* ── Hero ── */
+.hero {
+  position: relative; padding: 40px 26px 26px; min-height: 246px;
+  overflow: hidden;
+}
+.hero::before {
+  content: ''; position: absolute; inset: 0;
+  background: radial-gradient(ellipse at 88% 18%, rgba(201,162,39,.07), transparent 62%);
+  pointer-events: none;
+}
+.hero .caps {
+  font-size: 9.5px; letter-spacing: 5.5px; color: var(--gold);
+  display: block; margin-bottom: 18px; font-weight: 500;
+}
+.hero h1 {
+  font-family: var(--serif); font-size: 34px; line-height: 1.32;
+  font-weight: 500; letter-spacing: 1px; color: var(--text);
+  position: relative; z-index: 2;
+}
+.hero .desc {
+  margin-top: 16px; font-size: 12px; line-height: 1.9;
+  color: var(--muted); max-width: 240px; position: relative; z-index: 2;
+}
+
+/* 同心圆装饰 */
+.orbit {
+  position: absolute; right: -8px; top: 56px;
+  width: 190px; height: 190px; opacity: .85; pointer-events: none;
+}
+.orbit .ring {
+  position: absolute; border-radius: 50%;
+  border: 1px solid rgba(201,162,39,.11);
+}
+.orbit .r1 { inset: 0; }
+.orbit .r2 { inset: 20px; border-color: rgba(201,162,39,.16); }
+.orbit .r3 { inset: 40px; border-color: rgba(201,162,39,.2); }
+.orbit .dot {
+  position: absolute; width: 3px; height: 3px; border-radius: 50%;
+  background: var(--gold); opacity: .7;
+}
+.orbit .d1 { top: 18px; left: 44px; }
+.orbit .d2 { bottom: 34px; left: 16px; }
+.orbit .core {
+  position: absolute; inset: 63px; border-radius: 50%;
+  border: 1px solid rgba(201,162,39,.26);
+  background: radial-gradient(circle, rgba(201,162,39,.09), transparent 70%);
+  display: flex; align-items: center; justify-content: center;
+}
+.orbit .core span {
+  font-family: var(--serif); font-size: 13px; letter-spacing: 2px;
+  color: var(--gold); writing-mode: vertical-rl;
+}
+
+/* ── 起盘卡片 ── */
+.card {
+  margin: 0 16px; padding: 22px 18px 24px;
+  background: var(--card); border: 1px solid var(--card-line);
+  border-radius: 18px;
+}
+.card-head {
+  display: flex; align-items: baseline; justify-content: space-between;
+  margin-bottom: 24px;
+}
+.card-head h2 {
+  font-family: var(--serif); font-size: 21px; font-weight: 500;
+  letter-spacing: 2px; color: var(--text);
+}
+.card-head span { font-size: 10.5px; color: var(--faint); }
+
+.field { margin-bottom: 22px; }
+.field > label {
+  display: flex; align-items: baseline; justify-content: space-between;
+  font-size: 12.5px; color: #D8D2C6; margin-bottom: 10px;
+}
+.field > label em {
+  font-style: normal; font-size: 10px; color: var(--faint);
+}
+
+.input {
+  width: 100%; height: 50px; padding: 0 14px;
+  background: var(--input); border: 1px solid var(--input-line);
+  border-radius: 11px; color: var(--text); font-size: 13px;
+  font-family: inherit; transition: border-color .2s var(--ease);
+}
+.input::placeholder { color: #57534B; }
+.input:focus { outline: none; border-color: rgba(201,162,39,.4); }
+
+/* 性别分段 */
+.seg {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 10px;
+}
+.seg button {
+  height: 48px; border-radius: 11px;
+  background: var(--input); border: 1px solid var(--input-line);
+  color: var(--muted); font-size: 13px; letter-spacing: 1px;
+  display: flex; align-items: center; justify-content: center; gap: 7px;
+  transition: all .2s var(--ease);
+}
+.seg button .yin-yang { font-size: 16px; line-height: 1; }
+.seg button.active {
+  border-color: rgba(201,162,39,.55);
+  background: linear-gradient(135deg, rgba(201,162,39,.14), rgba(201,162,39,.05));
+  color: var(--gold-hi);
+}
+.seg button:active { transform: scale(.98); }
+
+/* 日期 */
+.date-wrap { position: relative; }
+.date-row {
+  width: 100%; height: 50px; padding: 0 14px;
+  background: var(--input); border: 1px solid var(--input-line);
+  border-radius: 11px; display: flex; align-items: center;
+  justify-content: space-between; font-size: 15px; color: var(--text);
+  font-family: var(--serif); letter-spacing: .5px; text-align: left;
+}
+.date-row .arrow { color: var(--faint); font-size: 18px; font-family: var(--sans); }
+.date-wrap input {
+  position: absolute; inset: 0; width: 100%; height: 100%;
+  opacity: 0; cursor: pointer;
+}
+
+/* 时辰格 */
+.hours {
+  display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px;
+}
+.hour {
+  height: 58px; border-radius: 10px;
+  background: var(--input); border: 1px solid var(--input-line);
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 5px; color: var(--muted); transition: all .18s var(--ease);
+}
+.hour .n { font-family: var(--serif); font-size: 15px; letter-spacing: 1px; }
+.hour .t { font-size: 9px; color: var(--faint); font-variant-numeric: tabular-nums; }
+.hour.active {
+  border-color: var(--gold);
+  background: linear-gradient(150deg, rgba(201,162,39,.16), rgba(201,162,39,.04));
+  color: var(--gold-hi);
+}
+.hour.active .t { color: rgba(229,192,106,.7); }
+.hour:active { transform: scale(.96); }
+
+/* 主按钮 */
+.primary {
+  width: 100%; height: 50px; margin-top: 4px;
+  border-radius: 12px; font-size: 15px; font-weight: 600; letter-spacing: 4px;
+  color: #1A1508;
+  background: linear-gradient(135deg, #E5C06A, #C9A227);
+  box-shadow: 0 8px 24px rgba(201,162,39,.18);
+  transition: transform .15s var(--ease), filter .15s;
+}
+.primary:active { transform: scale(.98); filter: brightness(.94); }
+.primary:disabled { opacity: .6; }
+
+/* 真太阳时开关 */
+.extra {
+  margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--card-line);
+}
+.extra-toggle {
+  display: flex; align-items: center; justify-content: space-between;
+  font-size: 11.5px; color: var(--muted);
+}
+.extra-toggle .switch {
+  width: 38px; height: 22px; border-radius: 11px;
+  background: rgba(255,255,255,.1); position: relative; transition: background .2s;
+}
+.extra-toggle .switch::after {
+  content:''; position: absolute; top: 3px; left: 3px;
+  width: 16px; height: 16px; border-radius: 50%; background: #fff;
+  transition: transform .2s var(--ease);
+}
+.extra-toggle.on .switch { background: var(--gold); }
+.extra-toggle.on .switch::after { transform: translateX(16px); }
+.extra-body { margin-top: 14px; display: none; }
+.extra-body.show { display: block; }
+.extra-body select {
+  width: 100%; height: 44px; padding: 0 12px;
+  background: var(--input); border: 1px solid var(--input-line);
+  border-radius: 10px; color: var(--text); font-size: 12.5px; font-family: inherit;
+}
+.extra-body .hint { font-size: 10px; color: var(--faint); line-height: 1.7; margin-top: 8px; }
+
+/* ── 底部导航 ── */
+.tabbar {
+  position: absolute; left: 0; right: 0; bottom: 0; z-index: 10;
+  padding: 10px 20px max(14px, env(safe-area-inset-bottom));
+  display: flex; justify-content: center; pointer-events: none;
+}
+.tabbar-inner {
+  width: 100%; max-width: 330px; height: 56px;
+  border-radius: 28px; display: grid; grid-template-columns: repeat(3, 1fr);
+  background: rgba(24,23,30,.92); backdrop-filter: blur(20px);
+  border: 1px solid rgba(255,255,255,.09);
+  box-shadow: 0 10px 30px rgba(0,0,0,.5);
+  pointer-events: auto; padding: 5px;
+}
+.tabbar button {
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 3px; font-size: 10.5px; color: var(--faint);
+  border: none; background: transparent; border-radius: 22px; transition: color .2s, background .2s;
+}
+.tabbar button .ico { width: 18px; height: 18px; display: grid; place-items: center; font-size: 15px; }
+.tabbar button.active { color: var(--gold-hi); background: rgba(201,162,39,.09); }
+
+/* ── 结果页 ── */
+.res-head {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 14px 20px 10px;
+}
+.back {
+  font-size: 18px; color: var(--muted); width: 32px; height: 32px;
+  display: grid; place-items: center; border-radius: 50%;
+  background: rgba(255,255,255,.04);
+}
+.res-title { font-family: var(--serif); font-size: 15px; letter-spacing: 3px; color: var(--text); }
+.res-head .spacer { width: 32px; }
+
+.res-info {
+  margin: 0 16px 14px; padding: 14px 16px;
+  background: var(--card); border: 1px solid var(--card-line); border-radius: 14px;
+}
+.res-info .nm { font-family: var(--serif); font-size: 16px; color: var(--gold-hi); margin-bottom: 6px; }
+.res-info .row { display: flex; justify-content: space-between; font-size: 10.5px; color: var(--muted); line-height: 1.9; }
+.res-info .row b { color: var(--text); font-weight: 500; }
+
+/* 手机盘面 */
+.mini-board {
+  margin: 0 16px; display: grid;
+  grid-template-columns: repeat(4, 1fr); grid-template-rows: repeat(4, minmax(102px, auto));
+  gap: 1px; background: var(--card-line); border: 1px solid var(--card-line);
+  border-radius: 8px; overflow: hidden;
+}
+.mcell {
+  background: #100F15; padding: 6px 5px; display: flex; flex-direction: column;
+  position: relative; cursor: pointer; min-width: 0;
+}
+.mcell.soul { background: #17140D; box-shadow: inset 2px 0 0 var(--cinnabar); }
+.mcell.year::after {
+  content:''; position: absolute; top: 0; right: 0;
+  border: 5px solid transparent; border-top-color: var(--gold); border-right-color: var(--gold);
+}
+.mcell.month::before {
+  content:''; position: absolute; top: 0; left: 0; right: 0; height: 2px; background: var(--gold); opacity:.5;
+}
+.mc-head { display: flex; align-items: baseline; justify-content: space-between; gap: 2px; }
+.mc-name { font-family: var(--serif); font-size: 11.5px; color: var(--cinnabar); letter-spacing: .5px; }
+.mc-gz { font-family: var(--serif); font-size: 9px; color: var(--faint); }
+.mc-stars { margin-top: 4px; display: flex; flex-direction: column; gap: 2px; }
+.mc-star { font-family: var(--serif); font-size: 12.5px; color: var(--text); line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mc-star.minor { font-size: 10.5px; color: var(--gold-dim); color: #A08A45; }
+.mc-star .b { font-size: 7.5px; color: var(--faint); }
+.mc-empty { font-family: var(--serif); font-size: 8.5px; color: var(--faint); letter-spacing: 1px; padding: 4px 0; }
+.mc-adj { margin-top: auto; padding-top: 4px; font-size: 8px; color: var(--faint); line-height: 1.4; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; max-height: 12px; }
+.mc-foot { display: flex; justify-content: space-between; font-size: 8px; color: var(--faint); margin-top: 3px; }
+.mc-foot .yr { color: #A08A45; }
+
+.mcenter {
+  grid-row: 2 / span 2; grid-column: 2 / span 2;
+  background: linear-gradient(150deg,#17140D,#0D0C09);
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  padding: 8px; text-align: center; gap: 4px;
+}
+.mcenter .t { font-family: var(--serif); font-size: 12px; letter-spacing: 4px; color: var(--gold); }
+.mcenter .p { font-family: var(--serif); font-size: 11px; letter-spacing: 1px; color: var(--text); }
+.mcenter .l { font-size: 8px; color: var(--muted); line-height: 1.7; }
+.mcenter .y { font-size: 8.5px; color: var(--gold-hi); margin-top: 4px; line-height: 1.7; }
+
+/* 结果页运限条 */
+.tl {
+  margin: 14px 16px 0; border: 1px solid var(--card-line); border-radius: 10px; overflow: hidden;
+}
+.tl-row { display: flex; }
+.tl-row + .tl-row { border-top: 1px solid var(--card-line); }
+.tl-label {
+  width: 32px; flex: none; display: grid; place-items: center;
+  font-size: 9px; color: var(--faint); background: rgba(0,0,0,.2);
+  writing-mode: vertical-rl; text-orientation: upright; letter-spacing: 2px;
+}
+.tl-cells { display: flex; flex: 1; overflow-x: auto; scrollbar-width: none; }
+.tl-cells::-webkit-scrollbar { display: none; }
+.tl-cell {
+  flex: 1 0 54px; min-width: 54px; padding: 7px 2px; background: transparent; color: inherit;
+  border-left: 1px solid var(--card-line); display: flex; flex-direction: column;
+  align-items: center; gap: 2px;
+}
+.tl-cell:first-child { border-left: 0; }
+.tl-cell .a { font-size: 10.5px; color: var(--muted); white-space: nowrap; }
+.tl-cell .b { font-size: 8px; color: var(--faint); white-space: nowrap; }
+.tl-cell.active { background: rgba(201,162,39,.1); box-shadow: inset 0 -2px 0 var(--gold); }
+.tl-cell.active .a { color: var(--gold-hi); }
+.tl-cell.active .b { color: #A08A45; }
+.tl-cell.now .a::after { content:'·今'; font-size: 7px; color: var(--cinnabar); }
+
+/* 详情弹层 */
+.sheet-mask {
+  position: absolute; inset: 0; z-index: 20; background: rgba(0,0,0,.6);
+  opacity: 0; transition: opacity .25s var(--ease);
+}
+.sheet-mask.show { opacity: 1; }
+.sheet-mask[hidden] { display: none; }
+.detail-sheet {
+  position: absolute; left: 0; right: 0; bottom: 0; z-index: 21;
+  max-height: 70%; background: #15141B;
+  border-top: 1px solid var(--card-line); border-radius: 20px 20px 0 0;
+  transform: translateY(100%); transition: transform .3s var(--ease);
+  padding: 18px 20px 34px; overflow-y: auto;
+}
+.detail-sheet.open { transform: translateY(0); }
+.detail-sheet[hidden] { display: none; }
+.detail-sheet .grab { width: 34px; height: 3px; border-radius: 2px; background: rgba(255,255,255,.15); margin: 0 auto 16px; }
+.detail-sheet h3 { font-family: var(--serif); font-size: 22px; color: var(--cinnabar); letter-spacing: 2px; }
+.detail-sheet .meta { font-size: 10.5px; color: var(--faint); margin: 5px 0 14px; }
+.detail-sheet .dsec { font-size: 9.5px; color: var(--faint); letter-spacing: 2px; margin: 16px 0 8px; }
+.detail-sheet .sc { padding: 9px 0; border-bottom: 1px solid var(--card-line); }
+.detail-sheet .sc .n { font-family: var(--serif); font-size: 15px; color: var(--text); }
+.detail-sheet .sc .n .b { font-size: 9px; color: var(--faint); margin-left: 3px; }
+.detail-sheet .sc .d { font-size: 11px; color: var(--muted); line-height: 1.8; margin-top: 4px; }
+.detail-sheet .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.detail-sheet .chip { padding: 4px 8px; border-radius: 12px; background: rgba(255,255,255,.05); font-size: 10px; color: var(--muted); }
+
+/* Toast */
+.toast {
+  position: absolute; bottom: 100px; left: 50%; transform: translate(-50%, 10px);
+  background: var(--gold); color: #1A1508; padding: 9px 18px; border-radius: 18px;
+  font-size: 12px; font-weight: 600; opacity: 0; pointer-events: none;
+  transition: all .25s var(--ease); z-index: 30;
+}
+.toast.show { opacity: 1; transform: translate(-50%, 0); }
+</style>
+</head>
+<body>
+<div class="phone">
+  <div class="statusbar">
+    <div class="sb-left">10:02 <span style="font-size:11px">◉</span></div>
+    <div class="sb-right">
+      <span>🌙</span><span>5G</span><span>◔</span>
+      <span class="battery"><i></i></span>
+    </div>
+  </div>
+  <div class="capsule"><span class="dots">•••</span><span class="ring"></span></div>
+
+  <div class="app">
+    <!-- 起盘页 -->
+    <section class="page active" id="page-home">
+      <div class="hero">
+        <span class="caps">ZI WEI DOU SHU</span>
+        <h1>看一张盘，<br>认识一次自己</h1>
+        <p class="desc">十二宫、十四主星、四化节奏 · 输入生日，即刻成盘</p>
+        <div class="orbit">
+          <div class="ring r1"></div><div class="ring r2"></div><div class="ring r3"></div>
+          <div class="dot d1"></div><div class="dot d2"></div>
+          <div class="core"><span>紫微</span></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <h2>起盘</h2>
+          <span>公历生日 · 出生时辰</span>
+        </div>
+
+        <div class="field">
+          <label>称呼 <em>选填</em></label>
+          <input class="input" id="f-name" placeholder="怎么称呼你">
+        </div>
+
+        <div class="field">
+          <label>性别 <em>阴阳男女人决定大限顺逆</em></label>
+          <div class="seg" id="seg-gender">
+            <button class="active" data-g="男"><span class="yin-yang">♂</span>乾 · 男</button>
+            <button data-g="女"><span class="yin-yang">♀</span>坤 · 女</button>
+          </div>
+        </div>
+
+        <div class="field">
+          <label>公历生日 <em id="lunar-hint">农历 乙亥年 五月十八 午时</em></label>
+          <div class="date-wrap">
+            <div class="date-row"><span id="date-text">1995 年 6 月 15 日</span><span class="arrow">›</span></div>
+            <input type="date" id="f-date" value="1995-06-15">
+          </div>
+        </div>
+
+        <div class="field">
+          <label>出生时辰 <em>不确定可先选年时，之后随时改</em></label>
+          <div class="hours" id="hours"></div>
+        </div>
+
+        <button class="primary" id="btn-cast">开始排盘</button>
+
+        <div class="extra">
+          <div class="extra-toggle" id="extra-toggle">
+            <span>真太阳时校正（按出生地经度）</span>
+            <span class="switch"></span>
+          </div>
+          <div class="extra-body" id="extra-body">
+            <select id="f-city"></select>
+            <div class="hint">选定城市后按经度差与均时差换算，可能改变时辰。建议同时提供具体出生时间。</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 结果页 -->
+    <section class="page" id="page-result">
+      <div class="res-head">
+        <button class="back" id="btn-back">‹</button>
+        <span class="res-title">命 盘</span>
+        <span class="spacer"></span>
+      </div>
+      <div class="res-info" id="res-info"></div>
+      <div class="mini-board" id="mini-board"></div>
+      <div class="tl" id="tl-wrap">
+        <div class="tl-row"><div class="tl-label">大限</div><div class="tl-cells" id="tl-decadal"></div></div>
+        <div class="tl-row"><div class="tl-label">流年</div><div class="tl-cells" id="tl-year"></div></div>
+        <div class="tl-row"><div class="tl-label">流月</div><div class="tl-cells" id="tl-month"></div></div>
+      </div>
+    </section>
+  </div>
+
+  <nav class="tabbar">
+    <div class="tabbar-inner">
+      <button class="active" data-tab="home"><span class="ico">◉</span>排盘</button>
+      <button data-tab="he"><span class="ico">◍</span>合盘</button>
+      <button data-tab="me"><span class="ico">♙</span>我的</button>
+    </div>
+  </nav>
+
+  <div class="sheet-mask" id="mask" hidden></div>
+  <div class="detail-sheet" id="sheet" hidden>
+    <div class="grab"></div>
+    <div id="sheet-body"></div>
+  </div>
+  <div class="toast" id="toast"></div>
+</div>
+
+<script>
+const HOURS = [
+  ['早子','00-01'], ['丑','01-03'], ['寅','03-05'], ['卯','05-07'],
+  ['辰','07-09'], ['巳','09-11'], ['午','11-13'], ['未','13-15'],
+  ['申','15-17'], ['酉','17-19'], ['戌','19-21'], ['亥','21-23'],
+];
+// 时辰显示顺序对应 timeIndex 0-12（0 早子 → 12 晚子），表单只暴露 0-11 常用十二时辰
+const HOUR_INDEX = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11];
+
+const CITIES = [
+  ['', '不校正（北京时间）'], ['116.41','北京'], ['121.47','上海'], ['117.20','天津'],
+  ['106.55','重庆'], ['113.26','广州'], ['114.06','深圳'], ['120.15','杭州'],
+  ['118.80','南京'], ['114.30','武汉'], ['104.07','成都'], ['108.94','西安'],
+  ['123.43','沈阳'], ['126.53','哈尔滨'], ['125.32','长春'], ['117.12','济南'],
+  ['113.62','郑州'], ['112.94','长沙'], ['115.89','南昌'], ['119.30','福州'],
+  ['118.09','厦门'], ['102.83','昆明'], ['106.63','贵阳'], ['108.37','南宁'],
+  ['110.20','海口'], ['112.55','太原'], ['114.51','石家庄'], ['103.83','兰州'],
+  ['101.78','西宁'], ['106.23','银川'], ['87.62','乌鲁木齐'], ['91.11','拉萨'],
+  ['117.28','合肥'], ['120.62','苏州'], ['120.38','青岛'], ['121.61','大连'],
+  ['114.17','香港'], ['113.54','澳门'],
+];
+
+const MONTH_NAMES = ['正月','二月','三月','四月','五月','六月','七月','八月','九月','十月','冬月','腊月'];
+
+const STAR_INFO = {
+  紫微:'帝座。尊贵自持，重体面，喜居主导之位。',
+  天机:'智星。心思细密，善谋略推演，多思易变。',
+  太阳:'日星。热情博爱，付出型，主贵不主富。',
+  武曲:'财星。刚毅果决，重实际，执行力强。',
+  天同:'福星。温和随性，重享受，感情丰沛。',
+  廉贞:'囚星。是非分明，善交际，次桃花。',
+  天府:'库星。稳重保守，善守成理财。',
+  太阴:'月星。温柔细腻，主富，宜文艺。',
+  贪狼:'桃花星。多才多艺，善交际应酬。',
+  巨门:'暗星。口才佳，善辩，多疑善察。',
+  天相:'印星。稳重持中，重协调服务。',
+  天梁:'荫星。老成持重，善解厄扶弱。',
+  七杀:'将星。刚烈独立，敢冲敢闯。',
+  破军:'耗星。破旧立新，不安于现状。',
+};
+
+const state = {
+  name: '', gender: '男', date: '1995-06-15', timeIndex: 6,
+  city: '', useSolar: false,
+  chart: null, meta: null, timeline: null,
+  decadalIdx: 0, year: null, month: null, monthCache: {},
+  horoscope: null, reqId: 0, selected: null,
+};
+
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+
+function toast(msg) {
+  const el = $('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(el._t);
+  el._t = setTimeout(() => el.classList.remove('show'), 1800);
+}
+
+function initForm() {
+  $('hours').innerHTML = HOURS.map(([n, t], i) =>
+    `<button class="hour${i === 6 ? ' active' : ''}" data-i="${i}">
+       <span class="n">${n}</span><span class="t">${t}</span>
+     </button>`).join('');
+  $('f-city').innerHTML = CITIES.map(([v, n]) => `<option value="${v}">${n}</option>`).join('');
+
+  $('hours').addEventListener('click', (e) => {
+    const b = e.target.closest('.hour');
+    if (!b) return;
+    $('hours').querySelectorAll('.hour').forEach((x) => x.classList.remove('active'));
+    b.classList.add('active');
+    state.timeIndex = Number(b.dataset.i);
+  });
+
+  $('seg-gender').addEventListener('click', (e) => {
+    const b = e.target.closest('button');
+    if (!b) return;
+    $('seg-gender').querySelectorAll('button').forEach((x) => x.classList.remove('active'));
+    b.classList.add('active');
+    state.gender = b.dataset.g;
+  });
+
+  $('f-date').addEventListener('change', (e) => {
+    state.date = e.target.value;
+    const [y, m, d] = state.date.split('-').map(Number);
+    $('date-text').textContent = `${y} 年 ${m} 月 ${d} 日`;
+    updateLunarHint();
+  });
+
+  $('extra-toggle').addEventListener('click', () => {
+    state.useSolar = !state.useSolar;
+    $('extra-toggle').classList.toggle('on', state.useSolar);
+    $('extra-body').classList.toggle('show', state.useSolar);
+  });
+
+  $('btn-cast').addEventListener('click', castChart);
+  $('btn-back').addEventListener('click', () => showPage('home'));
+
+  document.querySelectorAll('.tabbar button').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      if (btn.dataset.tab === 'he' || btn.dataset.tab === 'me') {
+        toast('该模块暂未开放');
+        return;
+      }
+      document.querySelectorAll('.tabbar button').forEach((b) => b.classList.remove('active'));
+      btn.classList.add('active');
+      showPage('home');
+    });
+  });
+
+  $('mask').addEventListener('click', closeSheet);
+  updateLunarHint();
+}
+
+async function updateLunarHint() {
+  try {
+    const res = await fetch('/api/v1/astrolabe', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ date: state.date, timeIndex: state.timeIndex, gender: state.gender }),
+    });
+    const data = await res.json();
+    if (data.ok) {
+      const c = data.chart;
+      $('lunar-hint').textContent = `农历 ${c.lunarDate} · ${c.time}`;
+    }
+  } catch { /* 忽略 */ }
+}
+
+function buildBody() {
+  const body = { date: state.date, timeIndex: state.timeIndex, gender: state.gender, language: 'zh-CN' };
+  if (state.useSolar && $('f-city').value) {
+    body.trueSolar = { longitude: Number($('f-city').value) };
+  }
+  return body;
+}
+
+function showPage(name) {
+  document.querySelectorAll('.page').forEach((p) => p.classList.remove('active'));
+  $('page-' + name).classList.add('active');
+  document.querySelector('.app').scrollTop = 0;
+}
+
+async function castChart() {
+  const btn = $('btn-cast');
+  const old = btn.textContent;
+  btn.textContent = '排盘中…';
+  btn.disabled = true;
+  state.name = $('f-name').value.trim();
+  try {
+    const res = await fetch('/api/v1/astrolabe', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(buildBody()),
+    });
+    const data = await res.json();
+    if (!data.ok) throw new Error(data.message || '排盘失败');
+    state.chart = data.chart;
+    state.meta = data.meta;
+    state.timeline = null;
+    state.horoscope = null;
+    state.monthCache = {};
+    state.selected = data.chart.palaces.find((p) => p.isSoulPalace)?.index ?? 0;
+
+    renderResult();
+    showPage('result');
+    await initTimeline();
+  } catch (err) {
+    toast(err.message);
+  } finally {
+    btn.textContent = old;
+    btn.disabled = false;
+  }
+}
+
+function renderResult() {
+  const c = state.chart;
+  const s = c.summary;
+  $('res-info').innerHTML = `
+    <div class="nm">${esc(state.name || '命主')} · ${esc(s.gender)}命</div>
+    <div class="row"><span>阳历</span><b>${esc(s.solarDate)} ${esc(s.time)}</b></div>
+    <div class="row"><span>农历</span><b>${esc(s.lunarDate)}</b></div>
+    <div class="row"><span>四柱</span><b>${esc(s.chineseDate)}</b></div>
+    <div class="row"><span>命局</span><b>${esc(s.fiveElementsClass)} · 命主${esc(s.soul)} · 身主${esc(s.body)}</b></div>
+  `;
+  renderMiniBoard();
+}
+
+function renderMiniBoard() {
+  const c = state.chart;
+  if (!c) return;
+  const GRID = {
+    巳:[0,0], 午:[0,1], 未:[0,2], 申:[0,3], 辰:[1,0], 酉:[1,3],
+    卯:[2,0], 戌:[2,3], 寅:[3,0], 丑:[3,1], 子:[3,2], 亥:[3,3],
+  };
+  const h = state.horoscope;
+  const yearNames = h?.yearly?.palaceNames;
+  const yearIdx = h?.yearly?.index;
+  const monthIdx = state.monthInfo?.index;
+
+  const cells = c.palaces.map((p) => {
+    const [r, col] = GRID[p.earthlyBranch] || [0,0];
+    const majors = p.majorStars || [];
+    const minors = p.minorStars || [];
+    const adjs = (p.adjectiveStars || []).map((x) => x.name);
+    const star = (s, minor) => {
+      const m = s.mutagen ? `<span style="color:${{禄:'var(--lu)',权:'var(--quan)',科:'var(--ke)',忌:'var(--ji)'}[s.mutagen]}">${s.mutagen}</span>` : '';
+      return `<div class="mc-star${minor ? ' minor' : ''}">${esc(s.name)}${s.brightness ? `<span class="b">${esc(s.brightness)}</span>` : ''}${m}</div>`;
+    };
+    const cls = [
+      p.isSoulPalace ? 'soul' : '',
+      yearIdx === p.index ? 'year' : '',
+      monthIdx === p.index ? 'month' : '',
+    ].filter(Boolean).join(' ');
+
+    return `<div class="mcell ${cls}" data-i="${p.index}" style="grid-row:${r+1};grid-column:${col+1}">
+      <div class="mc-head">
+        <span class="mc-name">${esc(p.name)}</span>
+        <span class="mc-gz">${esc(p.heavenlyStem)}${esc(p.earthlyBranch)}</span>
+      </div>
+      <div class="mc-stars">
+        ${majors.length ? majors.map((s) => star(s)).join('') : '<div class="mc-empty">空宫</div>'}
+        ${minors.map((s) => star(s, true)).join('')}
+      </div>
+      <div class="mc-adj">${adjs.slice(0, 4).join(' · ')}${adjs.length > 4 ? '…' : ''}</div>
+      <div class="mc-foot">
+        <span>${esc(p.changsheng12 || '')} ${p.decadal?.range?.[0] ?? ''}-${p.decadal?.range?.[1] ?? ''}</span>
+        <span class="yr">${yearNames?.[p.index] ? '流' + esc(yearNames[p.index]) : ''}</span>
+      </div>
+    </div>`;
+  }).join('');
+
+  const s = c.summary;
+  const center = `<div class="mcenter">
+    <div class="t">紫微斗數</div>
+    <div class="p">${esc(s.chineseDate)}</div>
+    <div class="l">${esc(s.fiveElementsClass)}<br>命主${esc(s.soul)} · 身主${esc(s.body)}</div>
+    ${state.year ? `<div class="y">${state.year} ${esc(state.month ? MONTH_NAMES[state.month-1] : '')}<br>${esc(state.horoscope?.yearly?.heavenlyStem || '')}${esc(state.horoscope?.yearly?.earthlyBranch || '')}</div>` : ''}
+  </div>`;
+
+  $('mini-board').innerHTML = cells + center;
+  $('mini-board').querySelectorAll('.mcell').forEach((el) => {
+    el.addEventListener('click', () => openSheet(Number(el.dataset.i)));
+  });
+}
+
+/* ── 运限 ── */
+async function fetchTimeline(year) {
+  const res = await fetch('/api/v1/timeline', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ birth: buildBody(), year }),
+  });
+  const data = await res.json();
+  if (!data.ok) throw new Error(data.message || '运限加载失败');
+  state.timeline = data.timeline;
+  state.monthCache[year] = data.timeline.months;
+  return data.timeline;
+}
+
+async function initTimeline() {
+  const now = new Date();
+  const y = now.getFullYear();
+  await fetchTimeline(y);
+  let idx = state.timeline.decadals.findIndex((d) => y >= d.yearRange[0] && y <= d.yearRange[1]);
+  if (idx < 0) idx = 0;
+  const d = state.timeline.decadals[idx];
+  state.decadalIdx = idx;
+  state.year = y >= d.yearRange[0] && y <= d.yearRange[1] ? y : d.years[0].year;
+  state.month = now.getMonth() + 1;
+  syncMonthInfo();
+  renderTimeline();
+  loadHoroscope(state.year);
+}
+
+function syncMonthInfo() {
+  state.monthInfo = (state.monthCache[state.year] || []).find((m) => m.month === state.month) || null;
+}
+
+function renderTimeline() {
+  const tl = state.timeline;
+  if (!tl) return;
+  const d = tl.decadals[state.decadalIdx];
+  const nowYear = new Date().getFullYear();
+
+  $('tl-decadal').innerHTML = tl.decadals.map((x, i) => `
+    <button class="tl-cell${i === state.decadalIdx ? ' active' : ''}${nowYear >= x.yearRange[0] && nowYear <= x.yearRange[1] ? ' now' : ''}"
+      data-kind="decadal" data-i="${i}">
+      <span class="a">${x.ageRange[0]}-${x.ageRange[1]}</span><span class="b">${esc(x.ganZhi)}</span>
+    </button>`).join('');
+
+  $('tl-year').innerHTML = d.years.map((y) => `
+    <button class="tl-cell${y.year === state.year ? ' active' : ''}${y.year === nowYear ? ' now' : ''}"
+      data-kind="year" data-y="${y.year}">
+      <span class="a">${y.year}</span><span class="b">${esc(y.ganZhi)}</span>
+    </button>`).join('');
+
+  $('tl-month').innerHTML = (state.monthCache[state.year] || []).map((m) => `
+    <button class="tl-cell${m.month === state.month ? ' active' : ''}" data-kind="month" data-m="${m.month}">
+      <span class="a">${m.isLeapMonth ? '闰' : ''}${MONTH_NAMES[m.month-1]}</span><span class="b">${esc(m.ganZhi)}</span>
+    </button>`).join('');
+}
+
+async function goToPeriod({ decadalIdx, year, month }) {
+  const reqId = ++state.reqId;
+  if (decadalIdx !== undefined) state.decadalIdx = decadalIdx;
+  if (year !== undefined) state.year = year;
+  if (month !== undefined) state.month = month;
+  renderTimeline();
+  if (state.year && !state.monthCache[state.year]) {
+    await fetchTimeline(state.year);
+    if (reqId !== state.reqId) return;
+  }
+  syncMonthInfo();
+  if (year !== undefined) {
+    await loadHoroscope(state.year);
+    if (reqId !== state.reqId) return;
+  } else {
+    renderMiniBoard();
+  }
+  renderMiniBoard();
+}
+
+async function loadHoroscope(year) {
+  if (!state.chart) return;
+  try {
+    const res = await fetch('/api/v1/horoscope', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ birth: buildBody(), targetDate: `${year}-06-15`, targetTimeIndex: 6 }),
+    });
+    const data = await res.json();
+    if (!data.ok) throw new Error(data.message || '运限失败');
+    state.horoscope = data.horoscope;
+    renderMiniBoard();
+  } catch (err) { toast(err.message); }
+}
+
+$('tl-wrap').addEventListener('click', async (e) => {
+  const b = e.target.closest('.tl-cell');
+  if (!b || !state.timeline) return;
+  if (b.dataset.kind === 'decadal') {
+    const idx = Number(b.dataset.i);
+    const d = state.timeline.decadals[idx];
+    const keep = d.years.some((y) => y.year === state.year);
+    await goToPeriod({ decadalIdx: idx, year: keep ? state.year : d.years[0].year, month: keep ? state.month : 1 });
+  } else if (b.dataset.kind === 'year') {
+    await goToPeriod({ year: Number(b.dataset.y), month: 1 });
+  } else if (b.dataset.kind === 'month') {
+    await goToPeriod({ month: Number(b.dataset.m) });
+  }
+});
+
+/* ── 详情弹层 ── */
+function openSheet(idx) {
+  const p = state.chart.palaces.find((x) => x.index === idx);
+  if (!p) return;
+  state.selected = idx;
+  renderMiniBoard();
+
+  const majors = p.majorStars || [];
+  const minors = p.minorStars || [];
+  const adjs = (p.adjectiveStars || []).map((x) => x.name);
+  const card = (s, minor) => `<div class="sc">
+      <div class="n">${esc(s.name)}${s.brightness ? `<span class="b">${esc(s.brightness)}</span>` : ''} ${s.mutagen ? `<span style="color:${{禄:'var(--lu)',权:'var(--quan)',科:'var(--ke)',忌:'var(--ji)'}[s.mutagen]}">${s.mutagen}</span>` : ''}</div>
+      ${STAR_INFO[s.name] ? `<div class="d">${esc(STAR_INFO[s.name])}</div>` : ''}
+    </div>`;
+
+  $('sheet-body').innerHTML = `
+    <h3>${esc(p.name)}</h3>
+    <div class="meta">${esc(p.heavenlyStem)}${esc(p.earthlyBranch)} · 三方四正 ${esc((p.trineAndOpposite || []).join('、'))} · 大限 ${p.decadal?.range?.[0] ?? ''}-${p.decadal?.range?.[1] ?? ''}</div>
+    <div class="dsec">主星</div>
+    ${majors.length ? majors.map((s) => card(s)).join('') : '<div class="sc"><div class="n" style="color:var(--faint)">空宫</div><div class="d">本宫无十四主星，须借对宫星曜论。</div></div>'}
+    ${minors.length ? `<div class="dsec">辅星</div>${minors.map((s) => card(s, true)).join('')}` : ''}
+    ${adjs.length ? `<div class="dsec">杂曜</div><div class="chips">${adjs.map((n) => `<span class="chip">${esc(n)}</span>`).join('')}</div>` : ''}
+  `;
+  const mask = $('mask');
+  const sheet = $('sheet');
+  mask.hidden = false;
+  sheet.hidden = false;
+  requestAnimationFrame(() => {
+    mask.classList.add('show');
+    sheet.classList.add('open');
+  });
+}
+
+function closeSheet() {
+  const mask = $('mask');
+  const sheet = $('sheet');
+  mask.classList.remove('show');
+  sheet.classList.remove('open');
+  setTimeout(() => { mask.hidden = true; sheet.hidden = true; }, 300);
+}
+
+/* 启动 */
+initForm();
+</script>
+</body>
+</html>
