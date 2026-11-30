@@ -6,23 +6,24 @@
 <title>紫微斗數 · 起盘</title>
 <style>
 :root {
-  --bg: #0B0A0F;
-  --bg-soft: #100F15;
+  --bg: #0A0910;
+  --bg-soft: #12101A;
   --card: rgba(255,255,255,.035);
   --card-line: rgba(255,255,255,.075);
   --input: #15141B;
   --input-line: rgba(255,255,255,.07);
-  --gold: #C9A227;
-  --gold-hi: #E5C06A;
+  --gold: #D9B86A;
+  --gold-hi: #F0D89A;
   --gold-dim: rgba(201,162,39,.13);
   --text: #F2EDE3;
   --muted: #8D877B;
   --faint: #5E5A52;
-  --cinnabar: #C8503A;
+  --cinnabar: #D06048;
   --lu: #5C9A78;
   --quan: #8B6BB0;
   --ke: #5A85B8;
   --ji: #C8503A;
+  --violet: #9B82C4;
   --serif: "Songti SC", "STSong", "Noto Serif SC", serif;
   --sans: -apple-system, BlinkMacSystemFont, "PingFang SC", "Helvetica Neue", sans-serif;
   --ease: cubic-bezier(.2, 0, 0, 1);
@@ -39,7 +40,7 @@ body {
 .phone {
   position: relative;
   width: 390px; height: 844px;
-  background: var(--bg);
+  background: linear-gradient(165deg, #14101F 0%, #0A0910 48%, #0D0A16 100%);
   border: 1px solid rgba(255,255,255,.08);
   border-radius: 44px;
   overflow: hidden;
@@ -49,6 +50,17 @@ body {
   body { display: block; background: var(--bg); }
   .app { top: 0; }
   .phone { width: 100%; height: 100dvh; border: 0; border-radius: 0; box-shadow: none; }
+}
+
+/* 星空粒子 */
+.starfield { position: absolute; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; }
+.starfield i {
+  position: absolute; border-radius: 50%; background: #F0D89A;
+  animation: twinkle 4s ease-in-out infinite alternate;
+}
+@keyframes twinkle {
+  from { opacity: .12; transform: scale(.65); }
+  to   { opacity: .8; transform: scale(1.25); }
 }
 
 /* 状态栏 */
@@ -116,7 +128,10 @@ body {
 }
 .hero h1 {
   font-family: var(--serif); font-size: 34px; line-height: 1.32;
-  font-weight: 500; letter-spacing: 1px; color: var(--text);
+  font-weight: 500; letter-spacing: 1px;
+  background: linear-gradient(120deg, #FBF5E9 25%, #E8C98A 75%, #C9A7D8 110%);
+  -webkit-background-clip: text; background-clip: text;
+  -webkit-text-fill-color: transparent;
   position: relative; z-index: 2;
 }
 .hero .desc {
@@ -156,8 +171,9 @@ body {
 /* ── 起盘卡片 ── */
 .card {
   margin: 0 16px; padding: 22px 18px 24px;
-  background: var(--card); border: 1px solid var(--card-line);
-  border-radius: 18px;
+  background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.09);
+  border-radius: 20px; backdrop-filter: blur(18px);
+  box-shadow: 0 18px 50px rgba(0,0,0,.28);
 }
 .card-head {
   display: flex; align-items: baseline; justify-content: space-between;
@@ -246,9 +262,15 @@ body {
   width: 100%; height: 50px; margin-top: 4px;
   border-radius: 12px; font-size: 15px; font-weight: 600; letter-spacing: 4px;
   color: #1A1508;
-  background: linear-gradient(135deg, #E5C06A, #C9A227);
-  box-shadow: 0 8px 24px rgba(201,162,39,.18);
-  transition: transform .15s var(--ease), filter .15s;
+  background: linear-gradient(120deg, #F0D89A, #D9B86A 55%, #E8C98A);
+  background-size: 200% 100%;
+  box-shadow: 0 10px 28px rgba(217,184,106,.22);
+  transition: transform .15s var(--ease), filter .15s, background-position .6s var(--ease);
+  animation: goldFlow 5s ease-in-out infinite;
+}
+@keyframes goldFlow {
+  0%, 100% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
 }
 .primary:active { transform: scale(.98); filter: brightness(.94); }
 .primary:disabled { opacity: .6; }
@@ -331,16 +353,28 @@ body {
 }
 .wheel-wrap::before {
   content: ''; position: absolute; inset: 8%; border-radius: 50%;
-  background: radial-gradient(circle, rgba(201,162,39,.055), transparent 62%);
-  filter: blur(14px); pointer-events: none;
+  background: radial-gradient(circle, rgba(217,184,106,.08), rgba(155,130,196,.05) 45%, transparent 68%);
+  filter: blur(16px); pointer-events: none;
+  animation: haloBreathe 6s ease-in-out infinite;
+}
+@keyframes haloBreathe {
+  0%, 100% { transform: scale(1); opacity: .8; }
+  50% { transform: scale(1.06); opacity: 1; }
 }
 .wheel-svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
 .wheel-svg .sector {
-  fill: rgba(255,255,255,.018); stroke: rgba(201,162,39,.13);
+  fill: rgba(255,255,255,.018); stroke: rgba(217,184,106,.18);
   stroke-width: .8; cursor: pointer; transition: fill .2s, stroke .2s;
 }
 .wheel-svg .sector:nth-child(even) { fill: rgba(255,255,255,.035); }
-.wheel-svg .sector.soul { fill: rgba(200,80,58,.14); stroke: rgba(200,80,58,.55); stroke-width: 1.2; }
+.wheel-svg .sector.soul {
+  fill: rgba(208,96,72,.16); stroke: rgba(208,96,72,.65); stroke-width: 1.2;
+  animation: soulPulse 3.6s ease-in-out infinite;
+}
+@keyframes soulPulse {
+  0%, 100% { fill: rgba(208,96,72,.12); }
+  50% { fill: rgba(208,96,72,.24); }
+}
 .wheel-svg .sector.year { stroke: rgba(201,162,39,.75); stroke-width: 1.4; }
 .wheel-svg .sector.month { fill: rgba(201,162,39,.07); }
 .wheel-svg .ring { fill: none; stroke: rgba(201,162,39,.2); stroke-width: 1; }
@@ -351,6 +385,7 @@ body {
   transform-origin: 200px 200px;
   animation: wheelSpin 90s linear infinite;
 }
+.wheel-svg .decor.reverse { animation-direction: reverse; animation-duration: 140s; }
 .wheel-svg .link {
   fill: none; stroke: rgba(201,162,39,.45); stroke-width: 1.2;
   stroke-dasharray: 3 4;
@@ -363,9 +398,14 @@ body {
   width: 31%; height: 31%; border-radius: 50%;
   background: radial-gradient(circle at 45% 40%, #1D1810, #0C0B08 75%);
   border: 1px solid rgba(201,162,39,.34);
-  box-shadow: 0 0 32px rgba(201,162,39,.13), inset 0 0 18px rgba(0,0,0,.6);
+  box-shadow: 0 0 34px rgba(217,184,106,.16), inset 0 0 18px rgba(0,0,0,.6);
+  animation: coreBreathe 5s ease-in-out infinite;
   display: flex; flex-direction: column; align-items: center; justify-content: center;
   gap: 3px; text-align: center; pointer-events: none;
+}
+@keyframes coreBreathe {
+  0%, 100% { box-shadow: 0 0 28px rgba(217,184,106,.12), inset 0 0 18px rgba(0,0,0,.6); }
+  50% { box-shadow: 0 0 46px rgba(217,184,106,.24), inset 0 0 18px rgba(0,0,0,.6); }
 }
 .wheel-core .t { font-family: var(--serif); font-size: 9.5px; letter-spacing: 3px; color: var(--gold); }
 .wheel-core .p { font-family: var(--serif); font-size: 9px; letter-spacing: 1.2px; color: var(--text); }
@@ -376,6 +416,11 @@ body {
   position: absolute; transform: translate(-50%, -50%);
   width: 62px; text-align: center; cursor: pointer; z-index: 2;
   padding: 3px 0; border-radius: 6px; transition: background .2s;
+  animation: starIn .6s var(--ease) backwards;
+}
+@keyframes starIn {
+  from { transform: translate(-50%, -46%) scale(.9); }
+  to   { transform: translate(-50%, -50%) scale(1); }
 }
 .w-palace:hover { background: rgba(255,255,255,.05); }
 .w-palace .wh {
@@ -463,6 +508,7 @@ body {
 </head>
 <body>
 <div class="phone">
+  <div class="starfield" id="starfield"></div>
   <div class="statusbar">
     <div class="sb-left">10:02 <span style="font-size:11px">◉</span></div>
     <div class="sb-right">
@@ -817,7 +863,7 @@ function renderMiniBoard() {
     return `<line class="tick" x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" />`;
   }).join('');
 
-  const labels = c.palaces.map((p) => {
+  const labels = c.palaces.map((p, pi) => {
     const deg = BRANCH_DEG[p.earthlyBranch] ?? 0;
     const [px, py] = polar(CX, CY, LR, deg);
     const left = (px / 400 * 100).toFixed(2) + '%';
@@ -832,7 +878,7 @@ function renderMiniBoard() {
       return `<div class="ws${minor ? ' minor' : ''}">${esc(s.name)}${s.brightness ? `<i>${esc(s.brightness)}</i>` : ''}${s.mutagen ? `<b class="${cls}">${s.mutagen}</b>` : ''}</div>`;
     };
 
-    return `<div class="w-palace" data-i="${p.index}" style="left:${left};top:${top}">
+    return `<div class="w-palace" data-i="${p.index}" style="left:${left};top:${top};animation-delay:${(pi * 45)}ms">
       <div class="wh">${esc(p.name)}<span class="wg">${esc(p.heavenlyStem)}${esc(p.earthlyBranch)}</span></div>
       ${majors.length ? majors.map((s) => starLine(s)).join('') : '<div class="we">空宫</div>'}
       ${minors.slice(0, 1).map((s) => starLine(s, true)).join('')}
@@ -856,6 +902,7 @@ function renderMiniBoard() {
       ${bodyLink}
       <circle class="ring outer" cx="200" cy="200" r="190" />
       <g class="decor">${ticks}</g>
+      <g class="decor reverse">${ticks}</g>
       <circle class="ring inner" cx="200" cy="200" r="62" />
     </svg>
     ${labels}
@@ -1016,7 +1063,23 @@ function closeSheet() {
   setTimeout(() => { mask.hidden = true; sheet.hidden = true; }, 300);
 }
 
+function initStarfield() {
+  const box = $('starfield');
+  let out = '';
+  for (let i = 0; i < 34; i += 1) {
+    const x = (Math.random() * 100).toFixed(1);
+    const y = (Math.random() * 100).toFixed(1);
+    const size = (0.8 + Math.random() * 1.8).toFixed(1);
+    const delay = (Math.random() * 5).toFixed(2);
+    const dur = (3 + Math.random() * 3).toFixed(2);
+    const color = i % 5 === 0 ? '#C6A9E8' : '#F0D89A';
+    out += `<i style="left:${x}%;top:${y}%;width:${size}px;height:${size}px;background:${color};animation-delay:${delay}s;animation-duration:${dur}s"></i>`;
+  }
+  box.innerHTML = out;
+}
+
 /* 启动 */
+initStarfield();
 initForm();
 </script>
 </body>
