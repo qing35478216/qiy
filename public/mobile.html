@@ -319,6 +319,56 @@ body {
 }
 .extra-body .hint { font-size: 10px; color: var(--faint); line-height: 1.7; margin-top: 8px; }
 
+
+/* ── 合盘 ── */
+.he-form { margin: 0 16px 12px; display: grid; gap: 12px; }
+.he-person {
+  background: var(--card); border: 1px solid var(--card-line);
+  border-radius: 14px; padding: 14px; backdrop-filter: blur(14px);
+}
+.he-ph {
+  display: flex; align-items: baseline; justify-content: space-between;
+  font-family: var(--serif); font-size: 13px; color: var(--gold);
+  letter-spacing: 2px; margin-bottom: 10px;
+}
+.he-ph span { font-family: var(--sans); font-size: 9.5px; color: var(--faint); letter-spacing: 0; }
+.he-person .seg { margin-bottom: 10px; }
+.he-person .seg button { height: 36px; font-size: 11.5px; }
+.he-person .date-row { height: 42px; font-size: 13px; }
+.he-hours { display: grid; grid-template-columns: repeat(6, 1fr); gap: 5px; }
+.he-hours .hour { height: 38px; gap: 2px; }
+.he-hours .hour .n { font-size: 11.5px; }
+.he-hours .hour .t { font-size: 7px; }
+.he-wrap { margin: 0 16px; }
+.he-result { margin: 14px 16px 0; }
+.he-card {
+  background: var(--card); border: 1px solid var(--card-line);
+  border-radius: 14px; padding: 14px; margin-bottom: 10px;
+  backdrop-filter: blur(14px);
+}
+.he-card h4 {
+  font-family: var(--serif); font-size: 11px; color: var(--gold);
+  letter-spacing: 2px; margin-bottom: 10px; font-weight: 500;
+}
+.he-row { display: flex; justify-content: space-between; gap: 10px; padding: 5px 0; font-size: 11.5px; }
+.he-row .k { color: var(--faint); flex: none; }
+.he-row .v { color: var(--text); text-align: right; }
+.he-row .hi { color: var(--gold-hi); }
+.he-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.he-pair .box {
+  background: rgba(255,255,255,.035); border-radius: 10px;
+  padding: 10px; text-align: center;
+}
+.he-pair .box .l { font-size: 9px; color: var(--faint); }
+.he-pair .box .n { font-family: var(--serif); font-size: 15px; color: var(--gold-hi); margin-top: 4px; }
+.he-pair .box .d { font-size: 9.5px; color: var(--muted); margin-top: 3px; }
+.he-flow { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; }
+.he-flow .it {
+  padding: 7px 8px; border-radius: 8px; background: rgba(255,255,255,.035);
+  font-size: 10px; color: var(--muted);
+}
+.he-flow .it b { font-weight: 700; }
+
 /* ── 底部导航 ── */
 .tabbar {
   position: absolute; left: 0; right: 0; bottom: 0; z-index: 10;
@@ -721,6 +771,43 @@ body {
       </div>
     </section>
 
+
+    <!-- 合盘页 -->
+    <section class="page" id="page-he">
+      <div class="res-head">
+        <span class="spacer"></span>
+        <span class="res-title">合 盘</span>
+        <span class="spacer"></span>
+      </div>
+
+      <div class="he-form">
+        <div class="he-person">
+          <div class="he-ph">甲方 <span>命宫 · 夫妻宫 · 四化</span></div>
+          <div class="seg" data-seg="a">
+            <button class="active" data-g="男"><span class="yin-yang">♂</span>乾 · 男</button>
+            <button data-g="女"><span class="yin-yang">♀</span>坤 · 女</button>
+          </div>
+          <div class="date-row" data-date="a"><span data-text="a">1995 年 6 月 15 日</span><span class="arrow">›</span></div>
+          <div class="hours he-hours" data-hours="a"></div>
+        </div>
+
+        <div class="he-person">
+          <div class="he-ph">乙方 <span>命宫 · 夫妻宫 · 四化</span></div>
+          <div class="seg" data-seg="b">
+            <button class="active" data-g="男"><span class="yin-yang">♂</span>乾 · 男</button>
+            <button data-g="女"><span class="yin-yang">♀</span>坤 · 女</button>
+          </div>
+          <div class="date-row" data-date="b"><span data-text="b">1996 年 3 月 8 日</span><span class="arrow">›</span></div>
+          <div class="hours he-hours" data-hours="b"></div>
+        </div>
+      </div>
+
+      <div class="he-wrap">
+        <button class="primary" id="btn-he">开始合盘</button>
+      </div>
+      <div class="he-result" id="he-result"></div>
+    </section>
+
     <!-- 结果页 -->
     <section class="page" id="page-result">
       <div class="res-head">
@@ -818,6 +905,11 @@ const state = {
   decadalIdx: 0, year: null, month: null, monthCache: {},
   horoscope: null, reqId: 0, selected: null,
   viewMode: 'natal',
+  he: {
+    a: { date: '1995-06-15', timeIndex: 6, gender: '男' },
+    b: { date: '1996-03-08', timeIndex: 4, gender: '男' },
+    charts: null,
+  },
 };
 
 const $ = (id) => document.getElementById(id);
@@ -854,7 +946,7 @@ function initForm() {
     state.gender = b.dataset.g;
   });
 
-  $('date-btn').addEventListener('click', openPicker);
+  $('date-btn').addEventListener('click', () => openPicker('main'));
   $('picker-cancel').addEventListener('click', closePicker);
   $('picker-mask').addEventListener('click', closePicker);
   $('picker-ok').addEventListener('click', confirmPicker);
@@ -879,13 +971,13 @@ function initForm() {
 
   document.querySelectorAll('.tabbar button').forEach((btn) => {
     btn.addEventListener('click', () => {
-      if (btn.dataset.tab === 'he' || btn.dataset.tab === 'me') {
+      if (btn.dataset.tab === 'me') {
         toast('该模块暂未开放');
         return;
       }
       document.querySelectorAll('.tabbar button').forEach((b) => b.classList.remove('active'));
       btn.classList.add('active');
-      showPage('home');
+      showPage(btn.dataset.tab === 'he' ? 'he' : 'home');
     });
   });
 
@@ -1403,6 +1495,7 @@ function initTilt() {
 /* ── 日期轮盘 ── */
 const WHEEL_H = 40;
 let pickerDraft = { y: 1995, m: 6, d: 15 };
+let pickerTarget = 'main';
 
 function wheelValues(part) {
   if (part === 'year') {
@@ -1454,8 +1547,10 @@ function rebuildDays() {
   fillWheel('day', pickerDraft.d);
 }
 
-function openPicker() {
-  const [y, m, d] = state.date.split('-').map(Number);
+function openPicker(target = 'main') {
+  pickerTarget = target;
+  const dateStr = target === 'main' ? state.date : state.he[target].date;
+  const [y, m, d] = dateStr.split('-').map(Number);
   pickerDraft = { y, m, d };
   const mask = $('picker-mask');
   const sheet = $('picker-sheet');
@@ -1483,10 +1578,106 @@ function confirmPicker() {
   const m = selectedOf('month');
   const max = new Date(y, m, 0).getDate();
   const d = Math.min(selectedOf('day'), max);
-  state.date = `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
-  $('date-text').textContent = `${y} 年 ${m} 月 ${d} 日`;
-  updateLunarHint();
+  const value = `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+  const label = `${y} 年 ${m} 月 ${d} 日`;
+  if (pickerTarget === 'main') {
+    state.date = value;
+    $('date-text').textContent = label;
+    updateLunarHint();
+  } else {
+    state.he[pickerTarget].date = value;
+    const el = document.querySelector(`[data-text="${pickerTarget}"]`);
+    if (el) el.textContent = label;
+  }
   closePicker();
+}
+
+function initHe() {
+  ['a', 'b'].forEach((person) => {
+    const defaultIdx = person === 'a' ? 6 : 4;
+    const box = document.querySelector(`[data-hours="${person}"]`);
+    box.innerHTML = HOURS.map(([n, t], i) =>
+      `<button class="hour${i === defaultIdx ? ' active' : ''}" data-i="${i}">
+        <span class="n">${n}</span><span class="t">${t}</span>
+      </button>`).join('');
+    box.addEventListener('click', (e) => {
+      const b = e.target.closest('.hour');
+      if (!b) return;
+      box.querySelectorAll('.hour').forEach((x) => x.classList.remove('active'));
+      b.classList.add('active');
+      state.he[person].timeIndex = Number(b.dataset.i);
+    });
+
+    document.querySelector(`[data-date="${person}"]`).addEventListener('click', () => openPicker(person));
+
+    const seg = document.querySelector(`[data-seg="${person}"]`);
+    seg.addEventListener('click', (e) => {
+      const b = e.target.closest('button');
+      if (!b) return;
+      seg.querySelectorAll('button').forEach((x) => x.classList.remove('active'));
+      b.classList.add('active');
+      state.he[person].gender = b.dataset.g;
+    });
+  });
+}
+
+function heBody(person) {
+  const x = state.he[person];
+  return { date: x.date, timeIndex: x.timeIndex, gender: x.gender, language: 'zh-CN' };
+}
+
+function starsOf(palace) {
+  if (!palace) return '—';
+  const majors = (palace.majorStars || []).map((s) => s.name);
+  return majors.length ? majors.slice(0, 2).join(' / ') : '空宫';
+}
+
+function renderHeResult() {
+  const ca = state.he.charts?.a;
+  const cb = state.he.charts?.b;
+  if (!ca || !cb) return;
+
+  const soulA = ca.palaces.find((p) => p.isSoulPalace);
+  const soulB = cb.palaces.find((p) => p.isSoulPalace);
+  const spouseA = ca.palaces.find((p) => p.name === '夫妻');
+  const spouseB = cb.palaces.find((p) => p.name === '夫妻');
+  const aInB = cb.palaces.find((p) => p.earthlyBranch === soulA?.earthlyBranch);
+  const bInA = ca.palaces.find((p) => p.earthlyBranch === soulB?.earthlyBranch);
+
+  const stemA = ca.chineseDate.split(' ')[0][0];
+  const stemB = cb.chineseDate.split(' ')[0][0];
+
+  const flow = (stem, toChart) => (SIHUA[stem] || []).map((name, i) => {
+    const kind = SI_KINDS[i];
+    const target = toChart.palaces.find((p) =>
+      [...(p.majorStars || []), ...(p.minorStars || [])].some((s) => s.name === name));
+    return `<div class="it" style="color:${SI_COLORS[kind]}"><b>${kind}</b> ${esc(name)} → ${target ? esc(target.name) : '—'}</div>`;
+  }).join('');
+
+  $('he-result').innerHTML = `
+    <div class="he-card">
+      <h4>命 宫 互 落</h4>
+      <div class="he-pair">
+        <div class="box"><div class="l">甲方命宫</div><div class="n">${esc(soulA?.heavenlyStem || '')}${esc(soulA?.earthlyBranch || '')}</div><div class="d">落乙方 ${esc(aInB?.name || '—')} 宫</div></div>
+        <div class="box"><div class="l">乙方命宫</div><div class="n">${esc(soulB?.heavenlyStem || '')}${esc(soulB?.earthlyBranch || '')}</div><div class="d">落甲方 ${esc(bInA?.name || '—')} 宫</div></div>
+      </div>
+    </div>
+    <div class="he-card">
+      <h4>夫 妻 宫</h4>
+      <div class="he-pair">
+        <div class="box"><div class="l">甲方夫妻</div><div class="n">${esc(starsOf(spouseA))}</div><div class="d">${esc(spouseA?.heavenlyStem || '')}${esc(spouseA?.earthlyBranch || '')}</div></div>
+        <div class="box"><div class="l">乙方夫妻</div><div class="n">${esc(starsOf(spouseB))}</div><div class="d">${esc(spouseB?.heavenlyStem || '')}${esc(spouseB?.earthlyBranch || '')}</div></div>
+      </div>
+    </div>
+    <div class="he-card">
+      <h4>${esc(stemA)} 干四化 · 甲方飞入乙方</h4>
+      <div class="he-flow">${flow(stemA, cb)}</div>
+    </div>
+    <div class="he-card">
+      <h4>${esc(stemB)} 干四化 · 乙方飞入甲方</h4>
+      <div class="he-flow">${flow(stemB, ca)}</div>
+    </div>
+  `;
 }
 
 function initStarfield() {
@@ -1504,9 +1695,39 @@ function initStarfield() {
   box.innerHTML = out;
 }
 
+
+$('btn-he').addEventListener('click', async () => {
+  const btn = $('btn-he');
+  const old = btn.textContent;
+  btn.textContent = '合盘中…';
+  btn.disabled = true;
+  try {
+    const [ra, rb] = await Promise.all([
+      fetch('/api/v1/astrolabe', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(heBody('a')),
+      }).then((r) => r.json()),
+      fetch('/api/v1/astrolabe', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(heBody('b')),
+      }).then((r) => r.json()),
+    ]);
+    if (!ra.ok || !rb.ok) throw new Error((ra.message || rb.message) || '合盘失败');
+    state.he.charts = { a: ra.chart, b: rb.chart };
+    renderHeResult();
+    toast('合盘完成');
+  } catch (err) {
+    toast(err.message || '合盘失败');
+  } finally {
+    btn.textContent = old;
+    btn.disabled = false;
+  }
+});
+
 /* 启动 */
 initStarfield();
 initForm();
+initHe();
 </script>
 </body>
 </html>
