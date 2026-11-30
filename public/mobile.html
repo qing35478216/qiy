@@ -495,6 +495,12 @@ body {
 }
 .w-palace .wl .dc { color: var(--violet); }
 .w-palace .wl .yc { color: var(--ke); }
+.w-palace .wp {
+  font-size: 7.5px; color: var(--gold-hi); letter-spacing: .2px;
+  margin: 1px 0 2px; white-space: nowrap;
+}
+.wheel-core .pf { font-size: 8px; color: var(--gold-hi); line-height: 1.6; margin-top: 3px; }
+.wheel-core .lg { font-size: 7px; color: var(--faint); line-height: 1.5; }
 .w-palace .we { font-family: var(--serif); font-size: 8px; color: var(--faint); letter-spacing: 2px; }
 
 /* 结果页运限条 */
@@ -836,6 +842,7 @@ const state = {
   chart: null, meta: null, timeline: null,
   decadalIdx: 0, year: null, month: null, monthCache: {},
   horoscope: null, reqId: 0, selected: null,
+  viewMode: 'natal',
 };
 
 const $ = (id) => document.getElementById(id);
@@ -954,6 +961,7 @@ async function castChart() {
     const data = await res.json();
     if (!data.ok) throw new Error(data.message || '排盘失败');
     $('si-bar').hidden = true;
+    state.viewMode = 'natal';
     state.chart = data.chart;
     state.meta = data.meta;
     state.timeline = null;
@@ -1014,6 +1022,20 @@ function renderMiniBoard() {
   const decIdx = h?.decadal?.index;
   const decNames = h?.decadal?.palaceNames;
   const yearNames = h?.yearly?.palaceNames;
+  const decList = state.timeline?.decadals || [];
+  const yearList = decList[state.decadalIdx]?.years || [];
+
+  const periodLabel = (palace) => {
+    if (state.viewMode === 'decadal') {
+      const d = decList.find((x) => x.index === palace.index);
+      return d ? `${d.yearRange[0]}年${d.ageRange[0]}岁` : '';
+    }
+    if (state.viewMode === 'yearly') {
+      const y = yearList.find((x) => x.index === palace.index);
+      return y ? `${y.year}年${y.age}岁` : '';
+    }
+    return '';
+  };
 
   const sectors = c.palaces.map((p) => {
     const deg = BRANCH_DEG[p.earthlyBranch] ?? 0;
@@ -1074,6 +1096,7 @@ function renderMiniBoard() {
         ${decNames?.[p.index] ? `<span class="dc">限·${esc(decNames[p.index])}</span>` : ''}
         ${yearNames?.[p.index] ? `<span class="yc">年·${esc(yearNames[p.index])}</span>` : ''}
       </div>` : ''}
+      ${periodLabel(p) ? `<div class="wp">${esc(periodLabel(p))}</div>` : ''}
       ${majors.length ? majors.map((s) => starLine(s)).join('') : '<div class="we">空宫</div>'}
       ${minors.slice(0, 1).map((s) => starLine(s, true)).join('')}
       ${adjs.length ? `<div class="wa">${adjs.slice(0, 3).join(' · ')}</div>` : ''}
@@ -1086,6 +1109,9 @@ function renderMiniBoard() {
     <div class="p">${esc(s.chineseDate)}</div>
     <div class="l">${esc(s.fiveElementsClass)}<br>命主${esc(s.soul)} · 身主${esc(s.body)}</div>
     ${state.year ? `<div class="y">${state.year} ${state.month ? MONTH_NAMES[state.month - 1] : ''}</div>` : ''}
+    ${h && state.viewMode !== 'natal' ? `<div class="pf">
+      ${state.viewMode === 'decadal' ? '大限' : '流年'} ${esc(h[state.viewMode === 'decadal' ? 'decadal' : 'yearly'].heavenlyStem)}${esc(h[state.viewMode === 'decadal' ? 'decadal' : 'yearly'].earthlyBranch)}年 · 虚岁 ${esc(h.age.nominalAge)}
+    </div><div class="lg">自化图示 →禄 →权 →科 →忌</div>` : ''}
   </div>`;
 
   $('mini-board').className = 'wheel-wrap';
@@ -1190,8 +1216,12 @@ async function goToPeriod({ decadalIdx, year, month, kind }) {
   } else {
     renderMiniBoard();
   }
+  clearSihua();
+  $('si-bar').hidden = true;
+  if (kind === 'decadal') state.viewMode = 'decadal';
+  else if (kind === 'year') state.viewMode = 'yearly';
+  else if (kind === 'month') state.viewMode = 'yearly';
   renderMiniBoard();
-  if (kind === 'decadal' || kind === 'year') showPeriodSihua(kind);
 }
 
 async function loadHoroscope(year) {
