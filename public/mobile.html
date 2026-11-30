@@ -52,6 +52,22 @@ body {
   .phone { width: 100%; height: 100dvh; border: 0; border-radius: 0; box-shadow: none; }
 }
 
+/* 流星 */
+.meteor {
+  position: absolute; width: 90px; height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(240,216,154,.85), transparent);
+  transform: rotate(-34deg); opacity: 0; pointer-events: none;
+  filter: drop-shadow(0 0 4px rgba(240,216,154,.6));
+  animation: meteorPass 11s ease-in-out infinite;
+}
+.meteor.m2 { top: 42%; left: -20%; animation-delay: 6.5s; animation-duration: 14s; }
+@keyframes meteorPass {
+  0%, 72% { opacity: 0; translate: 0 0; }
+  76% { opacity: 1; }
+  92% { opacity: 0; translate: 460px 290px; }
+  100% { opacity: 0; translate: 0 0; }
+}
+
 /* 星空粒子 */
 .starfield { position: absolute; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; }
 .starfield i {
@@ -350,6 +366,13 @@ body {
 .wheel-wrap {
   position: relative; width: calc(100% - 32px); max-width: 350px;
   aspect-ratio: 1; margin: 6px auto 0;
+  perspective: 950px;
+  touch-action: pan-y;
+}
+.wheel-3d {
+  position: absolute; inset: 0;
+  transform-style: preserve-3d;
+  will-change: transform;
 }
 .wheel-wrap::before {
   content: ''; position: absolute; inset: 8%; border-radius: 50%;
@@ -362,6 +385,25 @@ body {
   50% { transform: scale(1.06); opacity: 1; }
 }
 .wheel-svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.wheel-halo {
+  position: absolute; left: 50%; top: 50%; border-radius: 50%;
+  border: 1px solid rgba(217,184,106,.16);
+  pointer-events: none;
+}
+.wheel-halo.h1 {
+  width: 78%; height: 78%; margin: -39% 0 0 -39%;
+  transform: translateZ(14px);
+  border-style: dashed;
+  animation: haloSpin 26s linear infinite;
+}
+.wheel-halo.h2 {
+  width: 88%; height: 88%; margin: -44% 0 0 -44%;
+  transform: translateZ(-10px);
+  border-color: rgba(155,130,196,.14);
+  animation: haloSpin2 38s linear infinite reverse;
+}
+@keyframes haloSpin { to { transform: rotate(360deg) translateZ(14px); } }
+@keyframes haloSpin2 { to { transform: rotate(360deg) translateZ(-10px); } }
 .wheel-svg .sector {
   fill: rgba(255,255,255,.018); stroke: rgba(217,184,106,.18);
   stroke-width: .8; cursor: pointer; transition: fill .2s, stroke .2s;
@@ -394,7 +436,8 @@ body {
 @keyframes wheelSpin { to { transform: rotate(360deg); } }
 
 .wheel-core {
-  position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
+  position: absolute; left: 50%; top: 50%;
+  transform: translate(-50%, -50%) translateZ(30px);
   width: 31%; height: 31%; border-radius: 50%;
   background: radial-gradient(circle at 45% 40%, #1D1810, #0C0B08 75%);
   border: 1px solid rgba(201,162,39,.34);
@@ -413,14 +456,19 @@ body {
 .wheel-core .y { font-size: 8px; color: var(--gold-hi); margin-top: 2px; }
 
 .w-palace {
-  position: absolute; transform: translate(-50%, -50%);
+  position: absolute; transform: translate(-50%, -50%) translateZ(var(--z, 0px));
   width: 62px; text-align: center; cursor: pointer; z-index: 2;
-  padding: 3px 0; border-radius: 6px; transition: background .2s;
-  animation: starIn .6s var(--ease) backwards;
+  padding: 3px 0; border-radius: 6px;
+  transition: background .2s, transform .3s var(--ease);
+  animation: starIn .65s var(--ease) backwards;
 }
 @keyframes starIn {
-  from { transform: translate(-50%, -46%) scale(.9); }
-  to   { transform: translate(-50%, -50%) scale(1); }
+  from { transform: translate(-50%, -46%) translateZ(-32px) scale(.88); }
+  to   { transform: translate(-50%, -50%) translateZ(var(--z, 0px)) scale(1); }
+}
+.w-palace:hover {
+  transform: translate(-50%, -50%) translateZ(calc(var(--z, 0px) + 16px)) scale(1.09);
+  background: radial-gradient(ellipse, rgba(217,184,106,.14), transparent 72%);
 }
 .w-palace:hover { background: rgba(255,255,255,.05); }
 .w-palace .wh {
@@ -509,6 +557,8 @@ body {
 <body>
 <div class="phone">
   <div class="starfield" id="starfield"></div>
+  <div class="meteor" style="top:18%;left:-15%"></div>
+  <div class="meteor m2"></div>
   <div class="statusbar">
     <div class="sb-left">10:02 <span style="font-size:11px">◉</span></div>
     <div class="sb-right">
@@ -878,7 +928,8 @@ function renderMiniBoard() {
       return `<div class="ws${minor ? ' minor' : ''}">${esc(s.name)}${s.brightness ? `<i>${esc(s.brightness)}</i>` : ''}${s.mutagen ? `<b class="${cls}">${s.mutagen}</b>` : ''}</div>`;
     };
 
-    return `<div class="w-palace" data-i="${p.index}" style="left:${left};top:${top};animation-delay:${(pi * 45)}ms">
+    const z = p.isSoulPalace ? 22 : (pi % 3 === 0 ? 12 : pi % 3 === 1 ? 6 : 2);
+    return `<div class="w-palace" data-i="${p.index}" style="left:${left};top:${top};--z:${z}px;animation-delay:${(pi * 45)}ms">
       <div class="wh">${esc(p.name)}<span class="wg">${esc(p.heavenlyStem)}${esc(p.earthlyBranch)}</span></div>
       ${majors.length ? majors.map((s) => starLine(s)).join('') : '<div class="we">空宫</div>'}
       ${minors.slice(0, 1).map((s) => starLine(s, true)).join('')}
@@ -896,6 +947,9 @@ function renderMiniBoard() {
 
   $('mini-board').className = 'wheel-wrap';
   $('mini-board').innerHTML = `
+    <div class="wheel-3d">
+    <div class="wheel-halo h1"></div>
+    <div class="wheel-halo h2"></div>
     <svg class="wheel-svg" viewBox="0 0 400 400">
       ${sectors}
       ${trineLink}
@@ -907,7 +961,9 @@ function renderMiniBoard() {
     </svg>
     ${labels}
     ${center}
+    </div>
   `;
+  initTilt();
 
   $('mini-board').querySelectorAll('.w-palace').forEach((el) => {
     el.addEventListener('click', () => openSheet(Number(el.dataset.i)));
@@ -1061,6 +1117,33 @@ function closeSheet() {
   mask.classList.remove('show');
   sheet.classList.remove('open');
   setTimeout(() => { mask.hidden = true; sheet.hidden = true; }, 300);
+}
+
+let tiltRaf = null;
+function initTilt() {
+  const wrap = $('mini-board');
+  if (!wrap || tiltRaf) return;
+
+  let tx = 0, ty = 0, cx = 0, cy = 0;
+  const move = (e) => {
+    const r = wrap.getBoundingClientRect();
+    const px = (e.clientX - r.left) / r.width - .5;
+    const py = (e.clientY - r.top) / r.height - .5;
+    tx = -py * 11;
+    ty = px * 11;
+  };
+  const leave = () => { tx = 0; ty = 0; };
+  wrap.addEventListener('pointermove', move);
+  wrap.addEventListener('pointerleave', leave);
+
+  const loop = () => {
+    cx += (tx - cx) * .09;
+    cy += (ty - cy) * .09;
+    const inner = wrap.querySelector('.wheel-3d');
+    if (inner) inner.style.transform = `rotateX(${cx.toFixed(2)}deg) rotateY(${cy.toFixed(2)}deg)`;
+    tiltRaf = requestAnimationFrame(loop);
+  };
+  loop();
 }
 
 function initStarfield() {
