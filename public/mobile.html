@@ -517,6 +517,47 @@ body {
 .tl-cell.active .b { color: #A08A45; }
 .tl-cell.now .a::after { content:'·今'; font-size: 7px; color: var(--cinnabar); }
 
+/* 四化飞星信息条 */
+.si-bar {
+  margin: 12px 16px 0; padding: 10px 12px;
+  background: rgba(255,255,255,.04); border: 1px solid var(--card-line);
+  border-radius: 12px; backdrop-filter: blur(10px);
+}
+.si-bar[hidden] { display: none; }
+.si-bar-head {
+  display: flex; align-items: baseline; justify-content: space-between;
+  margin-bottom: 8px;
+}
+.si-bar-head .nm { font-family: var(--serif); font-size: 12px; color: var(--cinnabar); letter-spacing: 1px; }
+.si-bar-head .more { font-size: 10px; color: var(--gold); cursor: pointer; }
+.si-bar-list { display: flex; flex-wrap: wrap; gap: 6px; }
+.si-item {
+  padding: 4px 8px; border-radius: 10px; font-size: 10px;
+  background: rgba(255,255,255,.05); color: var(--muted);
+}
+.si-item b { font-weight: 600; }
+
+/* 四化飞星 */
+.si-line {
+  fill: none; stroke-width: 2.2; stroke-linecap: round;
+  stroke-dasharray: 1; stroke-dashoffset: 1;
+  animation: siDraw .8s var(--ease) forwards;
+}
+@keyframes siDraw { to { stroke-dashoffset: 0; } }
+.si-star { animation: siBorn .4s var(--ease) backwards; }
+@keyframes siBorn { from { opacity: 0; } to { opacity: 1; } }
+.si-loop {
+  fill: none; stroke-width: 1.4; stroke-dasharray: 2 3;
+  animation: siLoopSpin 3s linear infinite;
+  transform-box: fill-box; transform-origin: center;
+}
+@keyframes siLoopSpin { to { transform: rotate(360deg); } }
+.w-palace.si-target .wh {
+  animation: siFlash 1.5s ease-in-out infinite;
+  text-shadow: 0 0 10px rgba(240,216,154,.55);
+}
+@keyframes siFlash { 0%, 100% { opacity: 1; } 50% { opacity: .55; } }
+
 /* 详情弹层 */
 .sheet-mask {
   position: absolute; inset: 0; z-index: 20; background: rgba(0,0,0,.6);
@@ -638,6 +679,13 @@ body {
       </div>
       <div class="res-info" id="res-info"></div>
       <div class="mini-board" id="mini-board"></div>
+      <div class="si-bar" id="si-bar" hidden>
+        <div class="si-bar-head">
+          <span class="nm" id="si-bar-name"></span>
+          <span class="more" id="si-more">查看宫位详情 ›</span>
+        </div>
+        <div class="si-bar-list" id="si-bar-list"></div>
+      </div>
       <div class="tl" id="tl-wrap">
         <div class="tl-row"><div class="tl-label">大限</div><div class="tl-cells" id="tl-decadal"></div></div>
         <div class="tl-row"><div class="tl-label">流年</div><div class="tl-cells" id="tl-year"></div></div>
@@ -819,6 +867,7 @@ async function castChart() {
     });
     const data = await res.json();
     if (!data.ok) throw new Error(data.message || '排盘失败');
+    $('si-bar').hidden = true;
     state.chart = data.chart;
     state.meta = data.meta;
     state.timeline = null;
@@ -954,6 +1003,7 @@ function renderMiniBoard() {
       ${sectors}
       ${trineLink}
       ${bodyLink}
+      <g id="si-layer"></g>
       <circle class="ring outer" cx="200" cy="200" r="190" />
       <g class="decor">${ticks}</g>
       <g class="decor reverse">${ticks}</g>
@@ -966,10 +1016,10 @@ function renderMiniBoard() {
   initTilt();
 
   $('mini-board').querySelectorAll('.w-palace').forEach((el) => {
-    el.addEventListener('click', () => openSheet(Number(el.dataset.i)));
+    el.addEventListener('click', () => selectPalace(Number(el.dataset.i)));
   });
   $('mini-board').querySelectorAll('.sector').forEach((el) => {
-    el.addEventListener('click', () => openSheet(Number(el.dataset.i)));
+    el.addEventListener('click', () => selectPalace(Number(el.dataset.i)));
   });
 }
 
@@ -1078,12 +1128,114 @@ $('tl-wrap').addEventListener('click', async (e) => {
   }
 });
 
+/* ── 四化飞星 ── */
+const SIHUA = {
+  甲: ['廉贞','破军','武曲','太阳'],
+  乙: ['天机','天梁','紫微','太阴'],
+  丙: ['天同','天机','文昌','廉贞'],
+  丁: ['太阴','天同','天机','巨门'],
+  戊: ['贪狼','太阴','右弼','天机'],
+  己: ['武曲','贪狼','天梁','文曲'],
+  庚: ['太阳','武曲','太阴','天同'],
+  辛: ['巨门','太阳','文曲','文昌'],
+  壬: ['天梁','紫微','左辅','武曲'],
+  癸: ['破军','巨门','太阴','贪狼'],
+};
+const SI_KINDS = ['禄', '权', '科', '忌'];
+const SI_COLORS = { 禄: '#6FCB96', 权: '#B78BE8', 科: '#6FA8E8', 忌: '#F07258' };
+
+function findStarPalace(name) {
+  if (!state.chart) return null;
+  for (const p of state.chart.palaces) {
+    const all = [...(p.majorStars || []), ...(p.minorStars || [])];
+    if (all.some((x) => x.name === name)) return p;
+  }
+  return null;
+}
+
+function clearSihua() {
+  const layer = document.getElementById('si-layer');
+  if (layer) layer.innerHTML = '';
+  document.querySelectorAll('.w-palace.si-target').forEach((el) => el.classList.remove('si-target'));
+}
+
+function drawSihua(idx) {
+  clearSihua();
+  const p = state.chart?.palaces.find((x) => x.index === idx);
+  if (!p) return;
+  const stars = SIHUA[p.heavenlyStem];
+  const layer = document.getElementById('si-layer');
+  if (!stars || !layer) return;
+
+  const LR = 140;
+  const src = polar(200, 200, LR, BRANCH_DEG[p.earthlyBranch] || 0);
+  let html = '';
+
+  stars.forEach((name, i) => {
+    const kind = SI_KINDS[i];
+    const color = SI_COLORS[kind];
+    const target = findStarPalace(name);
+    if (!target) return;
+
+    // 目标宫位闪烁提示
+    document.querySelectorAll('.w-palace').forEach((el) => {
+      if (Number(el.dataset.i) === target.index) el.classList.add('si-target');
+    });
+
+    if (target.index === idx) {
+      // 自化：在宫位旁画旋转小环
+      html += `<circle class="si-loop" cx="${src[0].toFixed(1)}" cy="${src[1].toFixed(1)}" r="11"
+                 stroke="${color}" style="animation-delay:${i * 120}ms" />`;
+      return;
+    }
+
+    const dst = polar(200, 200, LR, BRANCH_DEG[target.earthlyBranch] || 0);
+    const mx = (src[0] + dst[0]) / 2;
+    const my = (src[1] + dst[1]) / 2;
+    const cx = 200 + (mx - 200) * 0.22;
+    const cy = 200 + (my - 200) * 0.22;
+    const d = `M ${src[0].toFixed(1)} ${src[1].toFixed(1)} Q ${cx.toFixed(1)} ${cy.toFixed(1)} ${dst[0].toFixed(1)} ${dst[1].toFixed(1)}`;
+
+    html += `<path class="si-line" d="${d}" stroke="${color}" pathLength="1"
+               style="animation-delay:${i * 110}ms;filter:drop-shadow(0 0 4px ${color})" />`;
+    html += `<circle class="si-star" r="3.4" fill="${color}" style="animation-delay:${i * 110}ms;filter:drop-shadow(0 0 6px ${color})">
+               <animateMotion dur="${(1.5 + i * 0.18).toFixed(2)}s" begin="${(i * 0.11).toFixed(2)}s" repeatCount="indefinite" path="${d}" />
+             </circle>`;
+  });
+
+  layer.innerHTML = html;
+}
+
+function selectPalace(idx) {
+  const p = state.chart?.palaces.find((x) => x.index === idx);
+  if (!p) return;
+  state.selected = idx;
+  renderMiniBoard();
+  drawSihua(idx);
+
+  const stems = SIHUA[p.heavenlyStem];
+  const bar = $('si-bar');
+  if (!stems) { bar.hidden = true; return; }
+
+  $('si-bar-name').textContent = `${p.name} · ${p.heavenlyStem}${p.earthlyBranch} 四化`;
+  $('si-bar-list').innerHTML = stems.map((name, i) => {
+    const kind = SI_KINDS[i];
+    const target = findStarPalace(name);
+    return `<span class="si-item" style="color:${SI_COLORS[kind]}">
+      <b>${kind}</b> ${esc(name)}<span style="opacity:.65"> → ${target ? esc(target.name) : '—'}</span>
+    </span>`;
+  }).join('');
+  bar.hidden = false;
+  $('si-more').onclick = () => openSheet(idx);
+}
+
 /* ── 详情弹层 ── */
 function openSheet(idx) {
   const p = state.chart.palaces.find((x) => x.index === idx);
   if (!p) return;
   state.selected = idx;
   renderMiniBoard();
+  drawSihua(idx);
 
   const majors = p.majorStars || [];
   const minors = p.minorStars || [];
@@ -1093,6 +1245,19 @@ function openSheet(idx) {
       ${STAR_INFO[s.name] ? `<div class="d">${esc(STAR_INFO[s.name])}</div>` : ''}
     </div>`;
 
+  const stems = SIHUA[p.heavenlyStem];
+  const siSection = stems ? `
+    <div class="dsec">本宫四化飞星 · ${esc(p.heavenlyStem)}干</div>
+    ${stems.map((name, i) => {
+      const kind = SI_KINDS[i];
+      const target = findStarPalace(name);
+      return `<div class="sc">
+        <div class="n" style="color:${SI_COLORS[kind]}">${kind} · ${esc(name)}</div>
+        <div class="d">${target ? `飞入 ${esc(target.name)}宫` : '盘中未见此星'}</div>
+      </div>`;
+    }).join('')}
+  ` : '';
+
   $('sheet-body').innerHTML = `
     <h3>${esc(p.name)}</h3>
     <div class="meta">${esc(p.heavenlyStem)}${esc(p.earthlyBranch)} · 三方四正 ${esc((p.trineAndOpposite || []).join('、'))} · 大限 ${p.decadal?.range?.[0] ?? ''}-${p.decadal?.range?.[1] ?? ''}</div>
@@ -1100,6 +1265,7 @@ function openSheet(idx) {
     ${majors.length ? majors.map((s) => card(s)).join('') : '<div class="sc"><div class="n" style="color:var(--faint)">空宫</div><div class="d">本宫无十四主星，须借对宫星曜论。</div></div>'}
     ${minors.length ? `<div class="dsec">辅星</div>${minors.map((s) => card(s, true)).join('')}` : ''}
     ${adjs.length ? `<div class="dsec">杂曜</div><div class="chips">${adjs.map((n) => `<span class="chip">${esc(n)}</span>`).join('')}</div>` : ''}
+    ${siSection}
   `;
   const mask = $('mask');
   const sheet = $('sheet');
