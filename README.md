@@ -12,6 +12,12 @@ POST /api/v1/timeline    →  十二大限 + 每个大限的十年流年 + 十�
 GET  /api/v1/chart       →  一张排好的命盘（浏览器直接看）
 ```
 
+## 线上地址
+
+**https://zhixiao.me/ziwei** —— 通过 Qiythink 项目的 Cloudflare 隧道对外，Flask 代理 `/ziwei-api/*` 转到本机 8787。
+
+排盘服务已装为 LaunchAgent `com.qiy.paipan`（开机自启、KeepAlive）。
+
 ## 快速开始
 
 ```bash

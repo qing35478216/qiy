@@ -1248,7 +1248,16 @@ function drawSihua(idx) {
   if (!stars || !layer) return;
 
   const LR = 140;
-  const src = polar(200, 200, LR, BRANCH_DEG[p.earthlyBranch] || 0);
+  const srcDeg = BRANCH_DEG[p.earthlyBranch] || 0;
+  // 禄权科忌各走一条：起点沿切线错开，曲率也错开，避免相邻宫位的线粘在一起
+  const CURVE = [0.16, 0.36, 0.56, 0.28];
+  const OFFSET = [-11, -3, 4, 12];
+  const tang = (deg, offset) => {
+    const a = (deg - 90) * Math.PI / 180;
+    const rx = Math.cos(a);
+    const ry = Math.sin(a);
+    return [200 + LR * rx - ry * offset, 200 + LR * ry + rx * offset];
+  };
   let html = '';
 
   stars.forEach((name, i) => {
@@ -1262,24 +1271,27 @@ function drawSihua(idx) {
       if (Number(el.dataset.i) === target.index) el.classList.add('si-target');
     });
 
+    const from = tang(srcDeg, OFFSET[i]);
+
     if (target.index === idx) {
-      // 自化：在宫位旁画旋转小环
-      html += `<circle class="si-loop" cx="${src[0].toFixed(1)}" cy="${src[1].toFixed(1)}" r="11"
+      // 自化：沿切线错开画旋转小环
+      const lp = tang(srcDeg, (i - 1.5) * 8);
+      html += `<circle class="si-loop" cx="${lp[0].toFixed(1)}" cy="${lp[1].toFixed(1)}" r="9"
                  stroke="${color}" style="animation-delay:${i * 120}ms" />`;
       return;
     }
 
-    const dst = polar(200, 200, LR, BRANCH_DEG[target.earthlyBranch] || 0);
-    const mx = (src[0] + dst[0]) / 2;
-    const my = (src[1] + dst[1]) / 2;
-    const cx = 200 + (mx - 200) * 0.22;
-    const cy = 200 + (my - 200) * 0.22;
-    const d = `M ${src[0].toFixed(1)} ${src[1].toFixed(1)} Q ${cx.toFixed(1)} ${cy.toFixed(1)} ${dst[0].toFixed(1)} ${dst[1].toFixed(1)}`;
+    const to = tang(BRANCH_DEG[target.earthlyBranch] || 0, OFFSET[i]);
+    const mx = (from[0] + to[0]) / 2;
+    const my = (from[1] + to[1]) / 2;
+    const cx = 200 + (mx - 200) * CURVE[i];
+    const cy = 200 + (my - 200) * CURVE[i];
+    const d = `M ${from[0].toFixed(1)} ${from[1].toFixed(1)} Q ${cx.toFixed(1)} ${cy.toFixed(1)} ${to[0].toFixed(1)} ${to[1].toFixed(1)}`;
 
     html += `<path class="si-line" d="${d}" stroke="${color}" pathLength="1"
-               style="animation-delay:${i * 110}ms;filter:drop-shadow(0 0 4px ${color})" />`;
-    html += `<circle class="si-star" r="3.4" fill="${color}" style="animation-delay:${i * 110}ms;filter:drop-shadow(0 0 6px ${color})">
-               <animateMotion dur="${(1.5 + i * 0.18).toFixed(2)}s" begin="${(i * 0.11).toFixed(2)}s" repeatCount="indefinite" path="${d}" />
+               style="animation-delay:${i * 180}ms;filter:drop-shadow(0 0 4px ${color})" />`;
+    html += `<circle class="si-star" r="3.4" fill="${color}" style="animation-delay:${i * 180}ms;filter:drop-shadow(0 0 6px ${color})">
+               <animateMotion dur="${(1.4 + i * 0.22).toFixed(2)}s" begin="${(i * 0.28).toFixed(2)}s" repeatCount="indefinite" path="${d}" />
              </circle>`;
   });
 
