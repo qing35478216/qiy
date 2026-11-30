@@ -10,7 +10,8 @@
     "start": "node server.js",
     "dev": "node --watch server.js",
     "test": "node scripts/selftest.mjs",
-    "test:ui": "node scripts/ui-check.mjs"
+    "test:ui": "node scripts/ui-check.mjs",
+    "test:text": "node scripts/text-test.mjs"
   },
   "engines": {
     "node": ">=18"

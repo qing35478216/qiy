@@ -3,6 +3,7 @@ import cors from 'cors';
 import { ApiError, notFound } from './errors.js';
 import { buildAstrolabe, buildHoroscope, buildTimeline, PRESETS } from './chart.js';
 import { toCompact, compactSize } from './compact.js';
+import { buildChartText } from './text.js';
 import { renderChartHtml } from './render.js';
 import { TIME_NAMES, TIME_RANGES } from './time.js';
 import { astro, util } from 'iztro';
@@ -137,6 +138,14 @@ export function createApp() {
 
   app.post('/api/v1/horoscope', (req, res) => {
     res.json(buildHoroscope(req.body));
+  });
+
+  app.post('/api/v1/text', (req, res) => {
+    res.json(buildChartText(req.body ?? {}));
+  });
+
+  app.get('/api/v1/text', (req, res) => {
+    res.json(buildChartText({ birth: coerceQuery(req.query) }));
   });
 
   app.post('/api/v1/timeline', (req, res) => {

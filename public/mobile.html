@@ -2088,80 +2088,6 @@ async function reopenHistory(raw) {
 
 
 /* ── 盘面文本（给 AI）── */
-function fmtStarForText(star, palace) {
-  const b = star.brightness ? `[${star.brightness}]` : '';
-  let m = '';
-  if (star.mutagen) m += `[生年${star.mutagen}]`;
-  const opp = state.chart.palaces[(palace.index + 6) % 12];
-  const ownSi = SIHUA[palace.heavenlyStem] || [];
-  const oppSi = SIHUA[opp && opp.heavenlyStem] || [];
-  const i1 = ownSi.indexOf(star.name);
-  if (i1 >= 0) m += `[↓${SI_KINDS[i1]}]`;
-  const i2 = oppSi.indexOf(star.name);
-  if (i2 >= 0) m += `[↑${SI_KINDS[i2]}]`;
-  return `${star.name}${b}${m}`;
-}
-
-function buildChartText(chart, h) {
-  if (!chart) return '';
-  const s = chart.summary;
-  const L = [];
-  L.push('├符号定义│ ├(↓:离心自化)│ └(↑:向心自化，从对宫化入)');
-  L.push('├基本信息');
-  L.push(`│ ├性别 : ${s.gender}`);
-  L.push(`│ ├阳历 : ${s.solarDate} ${s.time}`);
-  L.push(`│ ├农历时间 : ${s.lunarDate} ${s.time}`);
-  L.push(`│ ├四柱 : ${s.chineseDate}`);
-  L.push(`│ ├五行局数 : ${s.fiveElementsClass}`);
-  L.push(`│ └身主:${s.body}; 命主:${s.soul}; 身宫:${chart.palaces.find((x) => x.isBodyPalace)?.name || ''}`);
-  L.push('├命盘十二宫');
-
-  chart.palaces.forEach((p, i) => {
-    const last = i === chart.palaces.length - 1;
-    const tags = `${p.isBodyPalace ? '[身宫]' : ''}`;
-    L.push(`│ ${last ? '└' : '├'}${p.name}[${p.heavenlyStem}${p.earthlyBranch}]${tags}`);
-    const majors = (p.majorStars || []).map((x) => fmtStarForText(x, p)).join(',') || '无';
-    const minors = (p.minorStars || []).map((x) => fmtStarForText(x, p)).join(',') || '无';
-    const adjs = (p.adjectiveStars || []).map((x) => x.name).join(',') || '无';
-    L.push(`│ │ ├主星 : ${majors}`);
-    L.push(`│ │ ├辅星 : ${minors}`);
-    L.push(`│ │ ├小星 : ${adjs}`);
-    L.push(`│ │ ├大限 : ${p.decadal?.range?.[0] ?? ''}-${p.decadal?.range?.[1] ?? ''}虚岁`);
-    L.push(`│ │ └流年 : ${(p.ages || []).slice(0, 6).join(',')}虚岁`);
-  });
-
-  if (h) {
-    L.push('├当前运限');
-    L.push(`│ ├大限 : ${h.decadal.heavenlyStem}${h.decadal.earthlyBranch}（本命${chart.palaces.find((x) => x.index === h.decadal.index)?.name || ''}）`);
-    L.push(`│ ├流年 : ${h.yearly.heavenlyStem}${h.yearly.earthlyBranch}`);
-    L.push(`│ ├虚岁 : ${h.age.nominalAge}`);
-    const mut = ['禄', '权', '科', '忌']
-      .map((k, i2) => (h.yearly.mutagen?.[i2] ? `${h.yearly.mutagen[i2]}${k}` : ''))
-      .filter(Boolean).join(' ');
-    L.push(`│ └流年四化 : ${mut}`);
-  }
-  return L.join('\n');
-}
-
-let agentCodeCache = null;
-async function pickAgentCode() {
-  if (agentCodeCache) return agentCodeCache;
-  try {
-    const r = await fetch('/api/agents', { credentials: 'same-origin' });
-    const d = await r.json();
-    const list = Array.isArray(d.data) ? d.data : (d.data?.items || []);
-    const hit =
-      list.find((a) => /紫微|斗数/.test(`${a.name || ''}${a.description || ''}`)) ||
-      list.find((a) => a.code === 'ziwei01') ||
-      list.find((a) => /命理|算命|占卜/.test(`${a.name || ''}${a.description || ''}`)) ||
-      list[0];
-    agentCodeCache = hit?.code || 'ziwei01';
-  } catch {
-    agentCodeCache = 'astroqiythink';
-  }
-  return agentCodeCache;
-}
-
 async function askAI(preset) {
   if (!state.me) { toast('请先在「我的」里登录'); return; }
   const q = (preset || $('ai-input').value || '').trim();
@@ -2253,8 +2179,25 @@ document.querySelectorAll('.ai-quick button').forEach((b) => {
 });
 $('ai-copy').addEventListener('click', async () => {
   if (!state.chart) { toast('先排一张盘'); return; }
-  await copyText(buildChartText(state.chart, state.horoscope));
-  toast('盘面文本已复制');
+  const el = $('ai-copy');
+  const label = el.textContent;
+  el.textContent = '正在生成…';
+  try {
+    // 文本由排盘服务统一生成，和 AI 读到的是同一份，不会缺段
+    const r = await fetch('/api/v1/text', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ birth: buildBody() }),
+    });
+    const d = await r.json();
+    if (!d.ok) throw new Error(d.message || '生成失败');
+    await copyText(d.text);
+    toast(`盘面文本已复制 · ${d.chars} 字`);
+  } catch (e) {
+    toast('生成失败：' + e.message);
+  } finally {
+    el.textContent = label;
+  }
 });
 
 $('me-do-login').addEventListener('click', doAuth);
