@@ -1064,9 +1064,9 @@ function renderMiniBoard() {
     const z = p.isSoulPalace ? 22 : (pi % 3 === 0 ? 12 : pi % 3 === 1 ? 6 : 2);
     return `<div class="w-palace" data-i="${p.index}" style="left:${left};top:${top};--z:${z}px;animation-delay:${(pi * 45)}ms">
       <div class="wh">${esc(p.name)}<span class="wg">${esc(p.heavenlyStem)}${esc(p.earthlyBranch)}</span></div>
-      ${(state.viewMode !== 'natal' && (periodLabel(p) || (state.viewMode === 'decadal' ? decNames?.[p.index] : yearNames?.[p.index]))) ? `<div class="wc">
-        ${state.viewMode === 'decadal' && decNames?.[p.index] ? `<span class="nm dc">限·${esc(decNames[p.index])}</span>` : ''}
-        ${state.viewMode === 'yearly' && yearNames?.[p.index] ? `<span class="nm yc">年·${esc(yearNames[p.index])}</span>` : ''}
+      ${(decNames?.[p.index] || yearNames?.[p.index] || periodLabel(p)) ? `<div class="wc">
+        ${decNames?.[p.index] ? `<span class="nm dc">限·${esc(decNames[p.index])}</span>` : ''}
+        ${yearNames?.[p.index] ? `<span class="nm yc">年·${esc(yearNames[p.index])}</span>` : ''}
         ${periodLabel(p) ? `<span>${esc(periodLabel(p))}</span>` : ''}
       </div>` : ''}
       ${majors.length ? majors.map((s) => starLine(s)).join('') : '<div class="we">空宫</div>'}
