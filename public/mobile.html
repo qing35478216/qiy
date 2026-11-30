@@ -926,7 +926,7 @@ body {
       <div class="res-info" id="res-info"></div>
       <div class="mini-board" id="mini-board"></div>
       <div class="ai-card" id="ai-card">
-        <div class="he-ph">AI 解读 <span>基于当前盘面提问，消耗 AI 积分</span></div>
+        <div class="he-ph">AI 解读 <span>能重排盘 · 直接问 · 消耗 AI 积分</span></div>
         <div class="ai-quick">
           <button data-q="这张盘的核心格局与性格是什么？">核心格局</button>
           <button data-q="事业和财运怎么走？">事业财运</button>
@@ -2166,22 +2166,28 @@ async function askAI(preset) {
   if (!state.me) { toast('请先在「我的」里登录'); return; }
   const q = (preset || $('ai-input').value || '').trim();
   if (!q) { toast('请输入问题'); return; }
-  if (!state.chart) { toast('先排一张盘'); return; }
 
   const box = $('ai-answer');
   const btn = $('ai-send');
   box.textContent = '思考中…';
   btn.disabled = true;
   try {
-    const text = buildChartText(state.chart, state.horoscope);
     const code = await pickAgentCode();
+    // 有盘就带上盘面，省一次工具往返；没盘就让智能体自己调排盘工具
+    const text = state.chart ? buildChartText(state.chart, state.horoscope) : '';
+    const head = text
+      ? `下面是一个人的紫微斗数命盘数据（符号：↓离心自化，↑向心自化）：\n${text}\n\n`
+      : '我还没排盘。若我的问题需要盘面，请先调用排盘工具；缺公历生日、出生时间或性别就先问我。\n\n';
+    const tail = text
+      ? '如果我要求换一个生日或重新排盘，请直接调用工具重排，不要拿上面这张盘去套。\n'
+      : '';
     const r = await fetch('/api/chat', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       credentials: 'same-origin',
       body: JSON.stringify({
         agent_code: code,
-        message: `下面是一个人的紫微斗数命盘数据（符号：↓离心自化，↑向心自化）：\n${text}\n\n请基于这张盘回答：${q}\n\n要求：先说结论再说理由，用日常语言，不要堆术语。`,
+        message: `${head}请回答：${q}\n\n${tail}要求：先说结论再说理由，用日常语言，不要堆术语。`,
       }),
     });
     const d = await r.json();
