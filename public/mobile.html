@@ -472,14 +472,14 @@ body {
 }
 .w-palace:hover { background: rgba(255,255,255,.05); }
 .w-palace .wh {
-  font-family: var(--serif); font-size: 9.5px; color: var(--cinnabar);
+  font-family: var(--serif); font-size: 11.5px; color: var(--cinnabar);
   letter-spacing: .5px; line-height: 1.2;
 }
-.w-palace .wg { font-family: var(--serif); font-size: 7.5px; color: var(--faint); margin-left: 2px; }
+.w-palace .wg { font-family: var(--serif); font-size: 8.5px; color: var(--faint); margin-left: 2px; }
 .w-palace .ws {
-  font-family: var(--serif); font-size: 10.5px; color: var(--text);
-  line-height: 1.35; white-space: nowrap;
-  text-shadow: 0 0 8px rgba(242,231,214,.14);
+  font-family: var(--serif); font-size: 13.5px; color: var(--text);
+  line-height: 1.4; white-space: nowrap;
+  text-shadow: 0 0 8px rgba(242,231,214,.16);
 }
 .w-palace .ws i { font-size: 7.5px; color: var(--faint); font-style: normal; }
 .w-palace .ws b { font-size: 8px; font-weight: 700; margin-left: 2px; }
@@ -487,20 +487,18 @@ body {
 .w-palace .ws b.quan { color: var(--quan); }
 .w-palace .ws b.ke { color: var(--ke); }
 .w-palace .ws b.ji { color: var(--ji); }
-.w-palace .ws.minor { font-size: 8.5px; color: #A08A45; }
+.w-palace .ws.minor { font-size: 10px; color: #A08A45; }
 .w-palace .wa { display: none; font-size: 7px; color: var(--faint); margin-top: 1px; white-space: nowrap; }
 .w-palace .wl {
   display: flex; flex-direction: column; gap: 1px;
-  margin: 2px 0 3px; font-size: 7px; line-height: 1.2;
+  margin: 2px 0 3px; font-size: 8px; line-height: 1.3;
 }
 .w-palace .wl .dc { color: var(--violet); }
 .w-palace .wl .yc { color: var(--ke); }
 .w-palace .wp {
-  font-size: 7.5px; color: var(--gold-hi); letter-spacing: .2px;
-  margin: 1px 0 2px; white-space: nowrap;
+  font-size: 8.5px; color: var(--gold-hi); letter-spacing: .2px;
+  margin: 2px 0 3px; white-space: nowrap;
 }
-.wheel-core .pf { font-size: 8px; color: var(--gold-hi); line-height: 1.6; margin-top: 3px; }
-.wheel-core .lg { font-size: 7px; color: var(--faint); line-height: 1.5; }
 .w-palace .we { font-family: var(--serif); font-size: 8px; color: var(--faint); letter-spacing: 2px; }
 
 /* 结果页运限条 */
@@ -586,26 +584,6 @@ body {
   text-align: center; font-size: 9.5px; color: var(--faint);
   padding: 4px 0 2px; letter-spacing: .5px;
 }
-
-/* 四化飞星信息条 */
-.si-bar {
-  margin: 12px 16px 0; padding: 10px 12px;
-  background: rgba(255,255,255,.04); border: 1px solid var(--card-line);
-  border-radius: 12px; backdrop-filter: blur(10px);
-}
-.si-bar[hidden] { display: none; }
-.si-bar-head {
-  display: flex; align-items: baseline; justify-content: space-between;
-  margin-bottom: 8px;
-}
-.si-bar-head .nm { font-family: var(--serif); font-size: 12px; color: var(--cinnabar); letter-spacing: 1px; }
-.si-bar-head .more { font-size: 10px; color: var(--gold); cursor: pointer; }
-.si-bar-list { display: flex; flex-wrap: wrap; gap: 6px; }
-.si-item {
-  padding: 4px 8px; border-radius: 10px; font-size: 10px;
-  background: rgba(255,255,255,.05); color: var(--muted);
-}
-.si-item b { font-weight: 600; }
 
 /* 四化飞星 */
 .si-line {
@@ -748,13 +726,6 @@ body {
       </div>
       <div class="res-info" id="res-info"></div>
       <div class="mini-board" id="mini-board"></div>
-      <div class="si-bar" id="si-bar" hidden>
-        <div class="si-bar-head">
-          <span class="nm" id="si-bar-name"></span>
-          <span class="more" id="si-more">查看宫位详情 ›</span>
-        </div>
-        <div class="si-bar-list" id="si-bar-list"></div>
-      </div>
       <div class="tl" id="tl-wrap">
         <div class="tl-row"><div class="tl-label">大限</div><div class="tl-cells" id="tl-decadal"></div></div>
         <div class="tl-row"><div class="tl-label">流年</div><div class="tl-cells" id="tl-year"></div></div>
@@ -960,7 +931,6 @@ async function castChart() {
     });
     const data = await res.json();
     if (!data.ok) throw new Error(data.message || '排盘失败');
-    $('si-bar').hidden = true;
     state.viewMode = 'natal';
     state.chart = data.chart;
     state.meta = data.meta;
@@ -1082,7 +1052,6 @@ function renderMiniBoard() {
 
     const majors = p.majorStars || [];
     const minors = p.minorStars || [];
-    const adjs = (p.adjectiveStars || []).map((x) => x.name);
 
     const starLine = (s, minor) => {
       const cls = { 禄: 'lu', 权: 'quan', 科: 'ke', 忌: 'ji' }[s.mutagen] || '';
@@ -1092,14 +1061,11 @@ function renderMiniBoard() {
     const z = p.isSoulPalace ? 22 : (pi % 3 === 0 ? 12 : pi % 3 === 1 ? 6 : 2);
     return `<div class="w-palace" data-i="${p.index}" style="left:${left};top:${top};--z:${z}px;animation-delay:${(pi * 45)}ms">
       <div class="wh">${esc(p.name)}<span class="wg">${esc(p.heavenlyStem)}${esc(p.earthlyBranch)}</span></div>
-      ${(decNames?.[p.index] || yearNames?.[p.index]) ? `<div class="wl">
-        ${decNames?.[p.index] ? `<span class="dc">限·${esc(decNames[p.index])}</span>` : ''}
-        ${yearNames?.[p.index] ? `<span class="yc">年·${esc(yearNames[p.index])}</span>` : ''}
-      </div>` : ''}
+      ${state.viewMode === 'decadal' && decNames?.[p.index] ? `<div class="wl"><span class="dc">限·${esc(decNames[p.index])}</span></div>` : ''}
+      ${state.viewMode === 'yearly' && yearNames?.[p.index] ? `<div class="wl"><span class="yc">年·${esc(yearNames[p.index])}</span></div>` : ''}
       ${periodLabel(p) ? `<div class="wp">${esc(periodLabel(p))}</div>` : ''}
       ${majors.length ? majors.map((s) => starLine(s)).join('') : '<div class="we">空宫</div>'}
       ${minors.slice(0, 1).map((s) => starLine(s, true)).join('')}
-      ${adjs.length ? `<div class="wa">${adjs.slice(0, 3).join(' · ')}</div>` : ''}
     </div>`;
   }).join('');
 
@@ -1108,10 +1074,6 @@ function renderMiniBoard() {
     <div class="t">紫微斗數</div>
     <div class="p">${esc(s.chineseDate)}</div>
     <div class="l">${esc(s.fiveElementsClass)}<br>命主${esc(s.soul)} · 身主${esc(s.body)}</div>
-    ${state.year ? `<div class="y">${state.year} ${state.month ? MONTH_NAMES[state.month - 1] : ''}</div>` : ''}
-    ${h && state.viewMode !== 'natal' ? `<div class="pf">
-      ${state.viewMode === 'decadal' ? '大限' : '流年'} ${esc(h[state.viewMode === 'decadal' ? 'decadal' : 'yearly'].heavenlyStem)}${esc(h[state.viewMode === 'decadal' ? 'decadal' : 'yearly'].earthlyBranch)}年 · 虚岁 ${esc(h.age.nominalAge)}
-    </div><div class="lg">自化图示 →禄 →权 →科 →忌</div>` : ''}
   </div>`;
 
   $('mini-board').className = 'wheel-wrap';
@@ -1217,7 +1179,6 @@ async function goToPeriod({ decadalIdx, year, month, kind }) {
     renderMiniBoard();
   }
   clearSihua();
-  $('si-bar').hidden = true;
   if (kind === 'decadal') state.viewMode = 'decadal';
   else if (kind === 'year') state.viewMode = 'yearly';
   else if (kind === 'month') state.viewMode = 'yearly';
@@ -1345,47 +1306,12 @@ function drawSihua(idx, stemOverride, sourceIdxOverride) {
   layer.innerHTML = html;
 }
 
-function showSiBar(title, stem, sourceIdx) {
-  const stems = SIHUA[stem];
-  const bar = $('si-bar');
-  if (!stems) { bar.hidden = true; return; }
-  $('si-bar-name').textContent = title;
-  $('si-bar-list').innerHTML = stems.map((name, i) => {
-    const kind = SI_KINDS[i];
-    const target = findStarPalace(name);
-    return `<span class="si-item" style="color:${SI_COLORS[kind]}">
-      <b>${kind}</b> ${esc(name)}<span style="opacity:.65"> → ${target ? esc(target.name) : '—'}</span>
-    </span>`;
-  }).join('');
-  bar.hidden = false;
-  $('si-more').onclick = () => openSheet(sourceIdx);
-}
-
 function selectPalace(idx) {
   const p = state.chart?.palaces.find((x) => x.index === idx);
   if (!p) return;
   state.selected = idx;
   renderMiniBoard();
   drawSihua(idx);
-  showSiBar(`${p.name} · ${p.heavenlyStem}${p.earthlyBranch} 四化`, p.heavenlyStem, idx);
-}
-
-function showPeriodSihua(kind) {
-  const h = state.horoscope;
-  if (!h) return;
-  if (kind === 'decadal') {
-    const d = h.decadal;
-    const stem = d.heavenlyStem;
-    const srcIdx = d.index;
-    drawSihua(srcIdx, stem, srcIdx);
-    showSiBar(`大限 · ${stem}${d.earthlyBranch} 四化`, stem, srcIdx);
-  } else if (kind === 'year') {
-    const y = h.yearly;
-    const stem = y.heavenlyStem;
-    const srcIdx = y.index;
-    drawSihua(srcIdx, stem, srcIdx);
-    showSiBar(`流年 · ${stem}${y.earthlyBranch} 四化`, stem, srcIdx);
-  }
 }
 
 /* ── 详情弹层 ── */
