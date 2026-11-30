@@ -489,6 +489,12 @@ body {
 .w-palace .ws b.ji { color: var(--ji); }
 .w-palace .ws.minor { font-size: 8.5px; color: #A08A45; }
 .w-palace .wa { display: none; font-size: 7px; color: var(--faint); margin-top: 1px; white-space: nowrap; }
+.w-palace .wl {
+  display: flex; flex-direction: column; gap: 1px;
+  margin: 2px 0 3px; font-size: 7px; line-height: 1.2;
+}
+.w-palace .wl .dc { color: var(--violet); }
+.w-palace .wl .yc { color: var(--ke); }
 .w-palace .we { font-family: var(--serif); font-size: 8px; color: var(--faint); letter-spacing: 2px; }
 
 /* 结果页运限条 */
@@ -1000,16 +1006,20 @@ function renderMiniBoard() {
   const c = state.chart;
   if (!c) return;
   const h = state.horoscope;
-  const yearNames = h?.yearly?.palaceNames;
   const yearIdx = h?.yearly?.index;
   const monthIdx = state.monthInfo?.index;
 
   const CX = 200, CY = 200, R = 190, LR = 140;
 
+  const decIdx = h?.decadal?.index;
+  const decNames = h?.decadal?.palaceNames;
+  const yearNames = h?.yearly?.palaceNames;
+
   const sectors = c.palaces.map((p) => {
     const deg = BRANCH_DEG[p.earthlyBranch] ?? 0;
     const cls = [
       p.isSoulPalace ? 'soul' : '',
+      decIdx === p.index ? 'dec' : '',
       yearIdx === p.index ? 'year' : '',
       monthIdx === p.index ? 'month' : '',
     ].filter(Boolean).join(' ');
@@ -1060,6 +1070,10 @@ function renderMiniBoard() {
     const z = p.isSoulPalace ? 22 : (pi % 3 === 0 ? 12 : pi % 3 === 1 ? 6 : 2);
     return `<div class="w-palace" data-i="${p.index}" style="left:${left};top:${top};--z:${z}px;animation-delay:${(pi * 45)}ms">
       <div class="wh">${esc(p.name)}<span class="wg">${esc(p.heavenlyStem)}${esc(p.earthlyBranch)}</span></div>
+      ${(decNames?.[p.index] || yearNames?.[p.index]) ? `<div class="wl">
+        ${decNames?.[p.index] ? `<span class="dc">限·${esc(decNames[p.index])}</span>` : ''}
+        ${yearNames?.[p.index] ? `<span class="yc">年·${esc(yearNames[p.index])}</span>` : ''}
+      </div>` : ''}
       ${majors.length ? majors.map((s) => starLine(s)).join('') : '<div class="we">空宫</div>'}
       ${minors.slice(0, 1).map((s) => starLine(s, true)).join('')}
       ${adjs.length ? `<div class="wa">${adjs.slice(0, 3).join(' · ')}</div>` : ''}
@@ -1159,7 +1173,7 @@ function renderTimeline() {
     </div>`).join('');
 }
 
-async function goToPeriod({ decadalIdx, year, month }) {
+async function goToPeriod({ decadalIdx, year, month, kind }) {
   const reqId = ++state.reqId;
   if (decadalIdx !== undefined) state.decadalIdx = decadalIdx;
   if (year !== undefined) state.year = year;
@@ -1177,6 +1191,7 @@ async function goToPeriod({ decadalIdx, year, month }) {
     renderMiniBoard();
   }
   renderMiniBoard();
+  if (kind === 'decadal' || kind === 'year') showPeriodSihua(kind);
 }
 
 async function loadHoroscope(year) {
@@ -1200,11 +1215,11 @@ $('tl-wrap').addEventListener('click', async (e) => {
     const idx = Number(b.dataset.i);
     const d = state.timeline.decadals[idx];
     const keep = d.years.some((y) => y.year === state.year);
-    await goToPeriod({ decadalIdx: idx, year: keep ? state.year : d.years[0].year, month: keep ? state.month : 1 });
+    await goToPeriod({ decadalIdx: idx, year: keep ? state.year : d.years[0].year, month: keep ? state.month : 1, kind: 'decadal' });
   } else if (b.dataset.kind === 'year') {
-    await goToPeriod({ year: Number(b.dataset.y), month: 1 });
+    await goToPeriod({ year: Number(b.dataset.y), month: 1, kind: 'year' });
   } else if (b.dataset.kind === 'month') {
-    await goToPeriod({ month: Number(b.dataset.m) });
+    await goToPeriod({ month: Number(b.dataset.m), kind: 'month' });
   }
 });
 
@@ -1239,11 +1254,13 @@ function clearSihua() {
   document.querySelectorAll('.w-palace.si-target').forEach((el) => el.classList.remove('si-target'));
 }
 
-function drawSihua(idx) {
+function drawSihua(idx, stemOverride, sourceIdxOverride) {
   clearSihua();
-  const p = state.chart?.palaces.find((x) => x.index === idx);
+  const srcIdx = sourceIdxOverride !== undefined ? sourceIdxOverride : idx;
+  const p = state.chart?.palaces.find((x) => x.index === srcIdx);
   if (!p) return;
-  const stars = SIHUA[p.heavenlyStem];
+  const stem = stemOverride || p.heavenlyStem;
+  const stars = SIHUA[stem];
   const layer = document.getElementById('si-layer');
   if (!stars || !layer) return;
 
@@ -1273,7 +1290,7 @@ function drawSihua(idx) {
 
     const from = tang(srcDeg, OFFSET[i]);
 
-    if (target.index === idx) {
+    if (target.index === srcIdx) {
       // 自化：沿切线错开画旋转小环
       const lp = tang(srcDeg, (i - 1.5) * 8);
       html += `<circle class="si-loop" cx="${lp[0].toFixed(1)}" cy="${lp[1].toFixed(1)}" r="9"
@@ -1298,18 +1315,11 @@ function drawSihua(idx) {
   layer.innerHTML = html;
 }
 
-function selectPalace(idx) {
-  const p = state.chart?.palaces.find((x) => x.index === idx);
-  if (!p) return;
-  state.selected = idx;
-  renderMiniBoard();
-  drawSihua(idx);
-
-  const stems = SIHUA[p.heavenlyStem];
+function showSiBar(title, stem, sourceIdx) {
+  const stems = SIHUA[stem];
   const bar = $('si-bar');
   if (!stems) { bar.hidden = true; return; }
-
-  $('si-bar-name').textContent = `${p.name} · ${p.heavenlyStem}${p.earthlyBranch} 四化`;
+  $('si-bar-name').textContent = title;
   $('si-bar-list').innerHTML = stems.map((name, i) => {
     const kind = SI_KINDS[i];
     const target = findStarPalace(name);
@@ -1318,7 +1328,34 @@ function selectPalace(idx) {
     </span>`;
   }).join('');
   bar.hidden = false;
-  $('si-more').onclick = () => openSheet(idx);
+  $('si-more').onclick = () => openSheet(sourceIdx);
+}
+
+function selectPalace(idx) {
+  const p = state.chart?.palaces.find((x) => x.index === idx);
+  if (!p) return;
+  state.selected = idx;
+  renderMiniBoard();
+  drawSihua(idx);
+  showSiBar(`${p.name} · ${p.heavenlyStem}${p.earthlyBranch} 四化`, p.heavenlyStem, idx);
+}
+
+function showPeriodSihua(kind) {
+  const h = state.horoscope;
+  if (!h) return;
+  if (kind === 'decadal') {
+    const d = h.decadal;
+    const stem = d.heavenlyStem;
+    const srcIdx = d.index;
+    drawSihua(srcIdx, stem, srcIdx);
+    showSiBar(`大限 · ${stem}${d.earthlyBranch} 四化`, stem, srcIdx);
+  } else if (kind === 'year') {
+    const y = h.yearly;
+    const stem = y.heavenlyStem;
+    const srcIdx = y.index;
+    drawSihua(srcIdx, stem, srcIdx);
+    showSiBar(`流年 · ${stem}${y.earthlyBranch} 四化`, stem, srcIdx);
+  }
 }
 
 /* ── 详情弹层 ── */
