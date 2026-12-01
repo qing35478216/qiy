@@ -51,6 +51,10 @@
   .cell.compact .s{font-size:16px;width:1.1em}
   .cell.compact .s em{display:none}
   .cell.compact .dxbig{align-self:flex-end;margin-right:1px;font-size:15px}
+  .flymark{position:absolute;bottom:24px;left:3px;z-index:7;display:flex;flex-direction:column;
+    gap:1px;font-size:15px;font-weight:600;color:#3fd8e8;line-height:1;letter-spacing:0;
+    text-shadow:0 0 4px rgba(0,180,200,.5)}
+  .flyyear{font-size:9.5px;color:#d8d8d8;letter-spacing:.3px;margin-top:1px}
   .sideinfo{position:absolute;left:3px;top:50%;transform:translateY(-50%);
     display:flex;flex-direction:column;gap:1px;font-size:10px;line-height:1.25;
     color:#dcdcdc;letter-spacing:.5px;pointer-events:none}
@@ -425,7 +429,7 @@ function starHTML(name, kind, brightness, mutagen) {
   const mu = (STATE.mark && STATE.mark[name]) || null;
   let h = '<div class="s ' + cls + (mu ? ' hl hl-' + HUA_CLS[mu] : '') + '">';
   for (const ch of [...String(name || '')].slice(0, 3)) h += '<i>' + esc(ch) + '</i>';
-  if (brightness && !STATE.compact) h += '<em>' + esc(brightness) + '</em>';
+  if (brightness && !STATE.compact && !STATE.fly) h += '<em>' + esc(brightness) + '</em>';
   if (STATE.compact && mutagen) {
     h += '<span class="mq mq-' + (HUA_CLS[mutagen] || 'l') + '">' + esc(mutagen) + '</span>';
   }
@@ -532,7 +536,51 @@ function fxLine(a, b, col, w, dash) {
 }
 
 /* 三方四正：本宫 + 三合两宫 + 对宫，四点连成四边形 + 两条对角线 + 中心辐射 */
+function buildFlyMap(chart) {
+  const map = {};
+  if (!STATE.fly) return map;
+  let p = null;
+  if (STATE.focus != null) p = chart.palaces.find(function (x) { return x.index === STATE.focus; });
+  if (!p) p = chart.palaces.find(function (x) { return x.name === '命宫'; }) || chart.palaces[0];
+  if (!p) return map;
+  const four = SI_HUA[p.heavenlyStem] || [];
+  const LETTER = ['A', 'B', 'C', 'D'];
+  four.forEach(function (star, i) {
+    const t = findPalaceOf(star);
+    if (!t) return;
+    (map[t.index] = map[t.index] || []).push(LETTER[i]);
+  });
+  return map;
+}
+
+function flyLinesHTML(chart) {
+  if (!STATE.fly) return '';
+  let out = '';
+  const byIdx = {};
+  chart.palaces.forEach(function (p) { byIdx[p.index] = p; });
+  Object.keys(STATE.flyMap).forEach(function (k) {
+    const p = byIdx[k];
+    if (!p) return;
+    const rc = POSXY[p.earthlyBranch];
+    if (!rc) return;
+    const x = (rc[1] - 0.5) * 25, y = (rc[0] - 0.5) * 25;
+    out += '<line x1="50" y1="50" x2="' + x + '" y2="' + y + '" stroke="#3fd8e8" ' +
+      'stroke-width="1.1" vector-effect="non-scaling-stroke" opacity="0.9"/>';
+    /* 端点箭头（指向宫位） */
+    const ang = Math.atan2(y - 50, x - 50);
+    const ax = Math.cos(ang), ay = Math.sin(ang);
+    const tipX = x - ax * 2.2, tipY = y - ay * 2.2;
+    const lx = tipX - ax * 3.4, ly = tipY - ay * 3.4;
+    const nx = -ay * 1.6, ny = ax * 1.6;
+    out += '<polygon points="' + tipX + ',' + tipY + ' ' +
+      (lx + nx) + ',' + (ly + ny) + ' ' + (lx - nx) + ',' + (ly - ny) +
+      '" fill="#3fd8e8"/>';
+  });
+  return out;
+}
+
 function fxLinesHTML(chart) {
+  if (STATE.fly) return '';
   let p = null;
   if (STATE.focus != null) {
     p = chart.palaces.find(function (x) { return x.index === STATE.focus; });
@@ -568,6 +616,7 @@ function renderGrid(chart, horo) {
   const grid = document.getElementById('grid');
   grid.innerHTML = '';
   STATE.mark = buildMark(chart);
+  STATE.flyMap = buildFlyMap(chart);
   const byBranch = {};
   chart.palaces.forEach(function (p) { byBranch[p.earthlyBranch] = p; });
 
@@ -601,7 +650,7 @@ function renderGrid(chart, horo) {
   fx.setAttribute('class', 'fxgrid');
   fx.setAttribute('viewBox', '0 0 100 100');
   fx.setAttribute('preserveAspectRatio', 'none');
-  fx.innerHTML = fxLinesHTML(chart);
+  fx.innerHTML = fxLinesHTML(chart) + flyLinesHTML(chart);
   grid.appendChild(fx);
 }
 
@@ -628,7 +677,7 @@ function cellHTML(p, horo) {
   let stars = '';
   (p.majorStars || []).forEach(function (x) { stars += starHTML(x.name, 'main', x.brightness, x.mutagen); });
   (p.minorStars || []).forEach(function (x) { stars += starHTML(x.name, 'aux', x.brightness, x.mutagen); });
-  if (!STATE.compact) {
+  if (!STATE.compact && !STATE.fly) {
     (p.adjectiveStars || []).forEach(function (x) { stars += starHTML(x.name, 'adj', x.brightness, x.mutagen); });
   }
 
@@ -642,7 +691,7 @@ function cellHTML(p, horo) {
   const dxr = p.decadal ? p.decadal.range[0] + '~' + p.decadal.range[1] : '';
 
   let ss = '';
-  if (!STATE.compact) {
+  if (!STATE.compact && !STATE.fly) {
     [p.boshi12, p.jiangqian12, p.suiqian12].forEach(function (x) {
       if (x) ss += '<span>' + esc(x) + '</span>';
     });
@@ -669,10 +718,16 @@ function cellHTML(p, horo) {
       (dxName ? '<span>' + dxName + '</span>' : '') + '</div>';
   }
 
-  return '<div class="stars">' + stars + '</div>' +
+  const marks = STATE.fly ? (STATE.flyMap[idx] || []) : [];
+  const markHTML = marks.length
+    ? '<div class="flymark">' + marks.map(function (m) { return '<span>' + m + '</span>'; }).join('') + '</div>'
+    : '';
+
+  return '<div class="stars">' + stars + '</div>' + markHTML +
     tline + side +
     '<div class="mid">' +
-      (STATE.compact ? '' :
+      (STATE.fly ? '<div class="flyyear">' + (birthYearOf(chart) + first - 1) + '年' + first + '岁</div>' : '') +
+      (STATE.compact || STATE.fly ? '' :
         '<div class="ages">流年: ' + ln + '</div>' +
         '<div class="ages">小限: ' + xl + '</div>') +
       '<div class="dxbig">' + dxr + '</div>' +
@@ -780,6 +835,20 @@ function centerHTML(c) {
       '<b class="c-k">→科</b> <b class="c-j">→忌</b></div>';
 
   if (STATE.compact) return dash + head;
+
+  /* 飞星模式：中央只留 logo / 姓名 / 农历 / 四柱一组，给连线让位（对齐图2） */
+  if (STATE.fly) {
+    return dash +
+      '<div class="logo">文墨天机<small>pro 2.5.26<br>C5VUC</small></div>' +
+      '<div class="crow"><span>姓名: 匿 名</span><span>' + (yang ? '阳' : '阴') + gender +
+        ' ' + esc(c.fiveElementsClass || '') + '</span></div>' +
+      '<div class="crow">农历: ' + esc(lunar) + ' ' + esc(time) + '</div>' +
+      '<div class="ctitle"><span>四柱</span></div>' +
+      '<div class="pz2"><div class="col">' + gzHTML(ganRow) + '</div></div>' +
+      '<div class="pz2"><div class="col">' + gzHTML(zhiRow) + '</div></div>' +
+      '<div class="legend">自化图示: <b class="c-l">→禄</b> <b class="c-q">→权</b> ' +
+        '<b class="c-k">→科</b> <b class="c-j">→忌</b></div>';
+  }
 
   return dash +
     '<div class="logo">文墨天机<small>pro 2.5.26<br>C5VUC</small></div>' +
@@ -905,7 +974,7 @@ const SI_HUA = {
 const HUA4 = ['禄','权','科','忌'];
 const MN2 = {'正':1,'二':2,'三':3,'四':4,'五':5,'六':6,'七':7,'八':8,'九':9,
              '十':10,'冬':11,'腊':12};
-const STATE = { chart: null, horo: null, cases: [], compact: false, hideBirth: false, showTags: false };
+const STATE = { chart: null, horo: null, cases: [], compact: false, hideBirth: false, showTags: false, fly: false, flyMap: {} };
 
 function openDrawer(side) {
   closeAll();
@@ -1382,6 +1451,17 @@ document.getElementById('cp-import').addEventListener('click', function () {
     rd.readAsText(f);
   };
   inp.click();
+});
+
+/* 三段切换：飞星 · 三合 · 四化 */
+document.querySelectorAll('.seg span').forEach(function (el, i) {
+  el.addEventListener('click', function () {
+    closeAll();
+    document.querySelectorAll('.seg span').forEach(function (x) { x.classList.remove('on'); });
+    el.classList.add('on');
+    STATE.fly = (i === 0);
+    rerender();
+  });
 });
 
 /* 顶栏与按钮 */
