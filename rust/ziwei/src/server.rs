@@ -4,7 +4,7 @@
 
 use crate::chart::{self, Gender};
 use crate::json as jmod;
-use crate::{cmd_chart, cmd_horoscope, cmd_text, cmd_timeline, today};
+use crate::{cmd_chart, cmd_horoscope, cmd_panel, cmd_text, cmd_timeline, today};
 use serde_json::{json, Map, Value};
 use std::io::{BufRead, BufReader, Read, Write};
 use std::net::{TcpListener, TcpStream};
@@ -165,6 +165,10 @@ impl Server {
                     "engine": "iztro-rs",
                     "uptimeSeconds": uptime_seconds(),
                     "now": now_iso(),
+                    "corpus": {
+                        "available": crate::corpus::global().available(),
+                        "shards": crate::corpus::global().shard_count(),
+                    },
                 })),
             ),
             ("GET", "/api/v1/meta") => (200, "application/json; charset=utf-8", json_body(&meta_json())),
@@ -184,6 +188,8 @@ impl Server {
             ("POST", "/api/v1/text") => reply(cmd_text(&body_json())),
             ("GET", "/api/v1/text") => reply(cmd_text(&json!({ "birth": q_value }))),
             ("POST", "/api/v1/compact") => reply(cmd_compact(&body_json())),
+            ("POST", "/api/v1/panel") => reply(cmd_panel(&body_json())),
+            ("GET", "/api/v1/panel") => reply(cmd_panel(&q_value)),
             ("GET", "/api/v1/sihua") => {
                 let stem = req
                     .query

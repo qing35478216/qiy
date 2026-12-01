@@ -31,6 +31,25 @@ POST /api/v1/text        →  完整盘面文本，约 4500 字（复制给 AI �
 GET  /api/v1/chart       →  一张排好的命盘（浏览器直接看）
 ```
 
+## 全量盘库（518,400 张）
+
+`data/corpus/` 里是离线盘库：60 甲子 × 12 月 × 30 日 × 12 时辰 × 2 性别，gzip 46 MB。
+服务直接查表，不再现算：
+
+```
+GET  /api/v1/panel?key=甲申-12-24-寅-男
+POST /api/v1/panel  {"date":"2005-02-02","timeIndex":2,"gender":"男"}
+```
+
+返回 `{source:"corpus", key, ju, lines[], record[]}`。首次访问某个分片要解压（约 35 ms），
+之后同分片命中 0.13 ms（比现算的 0.34 ms 快）。闰月按「后半月算下月」折算到库里的月序，
+晚子时按次日折算；两者都已与内核逐盘核对一致。
+
+盘库由 `ziwei` 项目的 `corpus.py` 生成，这里是它的副本（`npm run sync:corpus` 同步）。
+
+> **注意**：LaunchAgent 读不了 `~/Documents`（macOS TCC 会静默阻塞 syscall），
+> 所以盘库必须放在项目目录内，`CORPUS_DIR` 已在 plist 里指过来。
+
 ## 线上地址
 
 **https://zhixiao.me/ziwei** —— 通过 Qiythink 项目的 Cloudflare 隧道对外，Flask 代理 `/ziwei-api/*` 转到本机 8787。

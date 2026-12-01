@@ -16,7 +16,8 @@
     "build:rust": "cd rust/ziwei && cargo build --release --offline && mkdir -p ../../bin && cp target/release/ziwei ../../bin/ziwei",
     "start:rust": "bin/ziwei serve",
     "test:diff": "node scripts/diff-rust.mjs 200",
-    "test:diff:full": "node scripts/diff-rust.mjs 800"
+    "test:diff:full": "node scripts/diff-rust.mjs 800",
+    "sync:corpus": "rsync -a --delete /Users/qiy/Documents/work/homebrew/ziwei/data/corpus/ data/corpus/ && echo '盘库已同步'"
   },
   "engines": {
     "node": ">=18"

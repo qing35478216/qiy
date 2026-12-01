@@ -1,5 +1,6 @@
 mod calendar;
 mod chart;
+mod corpus;
 mod data_gen;
 mod horoscope;
 mod json;
@@ -272,7 +273,83 @@ fn payload(key: &str, meta_extra: Vec<(&str, Value)>, b: Option<&Built>, body: V
     Value::Object(out)
 }
 
-pub(crate) fn cmd_chart(params: &Value) -> Result<Value, String> {
+/// 由生辰推出盘库键：年干支 + 农历月 + 农历日 + 时辰
+fn corpus_key_of(chart: &chart::Chart) -> (String, u8, u8, u8) {
+    let gz = chart.pillars.yearly.text();
+    let mut month = chart.lunar.month;
+    let mut day = chart.lunar.day;
+    // 晚子时按次日算（盘库里时辰只到 11 亥，子时统一用 0）
+    if chart.time_index == 12 {
+        day += 1;
+        if day > 30 {
+            day -= 30;
+            month += 1;
+            if month > 12 {
+                month = 1;
+            }
+        }
+    }
+    // 闰月后半月按下月算，与安星的月序一致
+    if chart.lunar.leap && chart.lunar.day > 15 {
+        month += 1;
+        if month > 12 {
+            month = 1;
+        }
+    }
+    (gz, month, day, chart.time_index % 12)
+}
+
+pub(crate) fn cmd_panel(params: &Value) -> Result<Value, String> {
+    let started = std::time::Instant::now();
+    let store = corpus::global();
+    if !store.available() {
+        return Err(format!(
+            "盘库未就绪：{} 不存在（可用 CORPUS_DIR 指定）",
+            std::env::var("CORPUS_DIR").unwrap_or_else(|_| "data/corpus".into())
+        ));
+    }
+    // 两种入口：直接给 key，或给生辰现算农历
+    let (key, rec) = if let Some(k) = arg_str(params, "key") {
+        let parts: Vec<&str> = k.split('-').collect();
+        if parts.len() != 5 {
+            return Err("key 格式应为 甲申-12-24-寅-男".into());
+        }
+        let month: u8 = parts[1].parse().map_err(|_| "key 的月份不合法")?;
+        let day: u8 = parts[2].parse().map_err(|_| "key 的日期不合法")?;
+        let hour = "子丑寅卯辰巳午未申酉戌亥"
+            .chars()
+            .position(|c| c.to_string() == parts[3])
+            .ok_or("key 的时辰不合法")? as u8;
+        let gender = if parts[4] == "女" { "女" } else { "男" };
+        let rec = store
+            .get(parts[0], month, day, hour, gender)
+            .ok_or("盘库里没有这张盘")?;
+        (k, rec)
+    } else {
+        let b = build(params)?;
+        let (gz, month, day, hour) = corpus_key_of(&b.chart);
+        let gender = if b.chart.gender == Gender::Female { "女" } else { "男" };
+        let rec = store
+            .get(&gz, month, day, hour, gender)
+            .ok_or("盘库里没有这张盘")?;
+        (
+            format!("{}-{}-{}-{}-{}", gz, month, day, "子丑寅卯辰巳午未申酉戌亥".chars().nth(hour as usize).unwrap(), gender),
+            rec,
+        )
+    };
+    let lines = corpus::render_lines(&rec);
+    Ok(json!({
+        "ok": true,
+        "source": "corpus",
+        "key": key,
+        "ju": rec.get(5).cloned().unwrap_or(Value::Null),
+        "lines": lines,
+        "record": rec,
+        "ms": (started.elapsed().as_secs_f64() * 1000.0 * 100.0).round() / 100.0,
+    }))
+}
+
+fn cmd_chart(params: &Value) -> Result<Value, String> {
     let b = build(params)?;
     let body = json::chart_json(&b.chart, &b.chart.solar_text);
     Ok(payload("chart", vec![], Some(&b), body))
@@ -403,6 +480,7 @@ fn main() {
             "horoscope" => cmd_horoscope(params),
             "timeline" => cmd_timeline(params),
             "text" => cmd_text(params),
+            "panel" => cmd_panel(params),
             other => Err(format!("unknown command: {other}")),
         }
     };

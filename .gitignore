@@ -11,3 +11,6 @@ rust/ziwei/target/
 bin/
 rust/time-rs/target/
 rust/time-rs/*.node
+
+# 全量盘库（46MB，可重建：npm run sync:corpus）
+data/
