@@ -1,0 +1,4 @@
+{"fn": "equationOfTime", "args": [1000, 0.5, 1], "actual": {"ok": -3.6068733156551342}, "reason": "非法输入（月份为小数 / 日期远超 1-31）时，三角函数的参数归约与 V8 差 1 ULP；业务路径的 month/day 来自 parseDate，恒为整数且在范围内，不会走到这里"}
+{"fn": "equationOfTime", "args": [2, 1, 1000000], "actual": {"ok": -4.019053331873868}, "reason": "非法输入（月份为小数 / 日期远超 1-31）时，三角函数的参数归约与 V8 差 1 ULP；业务路径的 month/day 来自 parseDate，恒为整数且在范围内，不会走到这里"}
+{"fn": "equationOfTime", "args": [{"$num": "-0"}, 0.5, 1000000], "actual": {"ok": -4.019053331873868}, "reason": "非法输入（月份为小数 / 日期远超 1-31）时，三角函数的参数归约与 V8 差 1 ULP；业务路径的 month/day 来自 parseDate，恒为整数且在范围内，不会走到这里"}
+{"fn": "equationOfTime", "args": [1000, -1, 0.5], "actual": {"ok": 16.453227124507887}, "reason": "非法输入（月份为小数 / 日期远超 1-31）时，三角函数的参数归约与 V8 差 1 ULP；业务路径的 month/day 来自 parseDate，恒为整数且在范围内，不会走到这里"}

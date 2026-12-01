@@ -315,6 +315,36 @@ function stableKey(value) {
 const TIMELINE_CACHE_MAX = 40;
 const timelineCache = new Map();
 
+// 流年不需要重排盘：干支由年份定，命宫由太岁地支定，四化由年干定。
+// iztro 的 yearlyList 对每一年都调一次 horoscope()（重排整盘），
+// 10 年就是 10 次，12 个大限共 120 次，实测 1 秒；这里改成纯查表。
+const STEMS = '甲乙丙丁戊己庚辛壬癸';
+const BRANCHES = '子丑寅卯辰巳午未申酉戌亥';
+
+/** 公元年 -> 干支（公元 4 年为甲子，故减 4 取模） */
+function ganZhiOf(year) {
+  return {
+    stem: STEMS[(((year - 4) % 10) + 10) % 10],
+    branch: BRANCHES[(((year - 4) % 12) + 12) % 12],
+  };
+}
+
+/** 某个大限下的十个流年，等价于 iztro 的 yearlyList 但不算星曜 */
+function yearsOfRange(ageRange, birthYear, branchToIndex) {
+  const out = [];
+  for (let age = ageRange[0]; age <= ageRange[1]; age += 1) {
+    const year = birthYear + age - 1;
+    const { stem, branch } = ganZhiOf(year);
+    out.push({
+      index: branchToIndex.get(branch),
+      year,
+      age,
+      ganZhi: `${stem}${branch}`,
+    });
+  }
+  return out;
+}
+
 export function buildTimeline(params) {
   if (!params || typeof params !== 'object') throw badRequest('请求体必须是 JSON 对象');
   assertKnownKeys(params, ['birth', 'year'], '时间轴参数');
@@ -338,18 +368,17 @@ export function buildTimeline(params) {
     config: payload.meta.config,
   });
 
-  const decadals = chart.decadalList().map((d, i) => ({
+  const birthYear = chart.rawDates?.lunarDate?.lunarYear;
+  if (!birthYear) throw badRequest('无法确定农历出生年，排不出流年');
+  const branchToIndex = new Map(chart.palaces.map((p) => [p.earthlyBranch, p.index]));
+
+  const decadals = chart.decadalList().map((d) => ({
     index: d.index,
     palaceName: d.palaceName,
     ageRange: d.ageRange,
     yearRange: d.yearRange,
     ganZhi: `${d.heavenlyStem}${d.earthlyBranch}`,
-    years: chart.yearlyList(i).map((y) => ({
-      index: y.index,
-      year: y.year,
-      age: y.age,
-      ganZhi: `${y.heavenlyStem}${y.earthlyBranch}`,
-    })),
+    years: yearsOfRange(d.ageRange, birthYear, branchToIndex),
   }));
 
   const year = Number.isInteger(params.year) ? params.year : new Date().getFullYear();

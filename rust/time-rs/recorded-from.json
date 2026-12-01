@@ -1,0 +1,26 @@
+{
+  "unit": "src/time.js",
+  "files": 1,
+  "fingerprint": "2c5aa1cfda26b995",
+  "loosened": {
+    "float_tolerance": null,
+    "ignore_key_order": false
+  },
+  "cases": 513,
+  "cases_hash": "584c300086e4ed76",
+  "coverage": {
+    "lines": 140,
+    "reached": 127,
+    "files": [
+      {
+        "file": "src/time.js",
+        "lines": 140,
+        "reached": 127,
+        "missed": "58-60, 63, 65, 100-104, 127, 129-130"
+      }
+    ]
+  },
+  "generated": 513,
+  "dropped": 0,
+  "inapplicable": 0
+}
