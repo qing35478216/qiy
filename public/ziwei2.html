@@ -207,6 +207,14 @@
     padding:9px 0;font-size:14px;color:#222;font-family:inherit}
   .cp-foot button.primary{background:#7a5ad0;border-color:#6a4ac0;color:#fff}
 
+  .patbody{font-size:13px;line-height:1.6;color:#ddd}
+  .pat{margin-bottom:11px;padding-bottom:9px;border-bottom:1px solid #3d3d3d}
+  .pat:last-child{border-bottom:0}
+  .pat h4{margin:0 0 3px;font-size:14px;font-weight:500;color:#8fd8e8;letter-spacing:1px}
+  .pat .w{color:#a8a8a8;font-size:12px}
+  .pat .n{color:#cfcfcf;font-size:12px;margin-top:2px}
+  .pat .none{color:#9a9a9a;font-size:13px;padding:16px 0;text-align:center;line-height:1.9}
+
   /* 左右功能抽屉 */
   .drawer{position:fixed;top:0;bottom:0;width:178px;z-index:60;display:flex;flex-direction:column;
     background:rgba(26,26,26,.97);padding:58px 0 18px;
@@ -377,6 +385,11 @@
     <h3>命例<button data-close="1">关闭</button></h3>
     <div id="case-list" class="empty">加载中…</div>
   </section>
+  <section class="sheet" id="sheet-pattern">
+    <h3>格局分析<button data-close="1">关闭</button></h3>
+    <div id="pattern-body" class="patbody"></div>
+  </section>
+
   <section class="sheet" id="sheet-display">
     <h3>显示模式<button data-close="1">关闭</button></h3>
     <label>四化标记（星名底色）<input type="checkbox" id="d-hua"></label>
@@ -1470,7 +1483,132 @@ document.getElementById('cp-import').addEventListener('click', function () {
   inp.click();
 });
 
-/* 截图导出 PNG：克隆盘面 + 内联样式 → SVG foreignObject → canvas */
+/* ================= 格局分析 ================= */
+function analyzePatterns(chart) {
+  const P = chart.palaces || [];
+  const starsOf = function (p) {
+    return [].concat(p.majorStars || [], p.minorStars || []).map(function (x) { return x.name; });
+  };
+  const byName = {};
+  P.forEach(function (p) { byName[p.name] = p; });
+  const find = function (name) {
+    for (const p of P) { if (starsOf(p).indexOf(name) >= 0) return p; }
+    return null;
+  };
+  const ming = byName['命宫'];
+  if (!ming) return [];
+  const triZhi = [ming.earthlyBranch].concat(ming.trineAndOpposite || []);
+  const triP = P.filter(function (p) { return triZhi.indexOf(p.earthlyBranch) >= 0; });
+  const tri = new Set();
+  triP.forEach(function (p) { starsOf(p).forEach(function (s) { tri.add(s); }); });
+  const has = function (s) { return tri.has(s); };
+  const inMing = starsOf(ming);
+  const out = [];
+  const add = function (name, where, note) { out.push({ name: name, where: where, note: note }); };
+  const at = function (s) { const p = find(s); return p ? p.name + '宫' : '—'; };
+
+  if (inMing.indexOf('紫微') >= 0 && inMing.indexOf('天府') >= 0) {
+    add('紫府同宫', '命宫 ' + ming.heavenlyStem + ming.earthlyBranch + ' 见紫微、天府',
+      '帝星与库星同守，重在格局开阔、能容能守。');
+  }
+  if (has('紫微') && has('天府') && !(inMing.indexOf('紫微') >= 0 && inMing.indexOf('天府') >= 0)) {
+    add('紫府朝垣', '三方四正见紫微（' + at('紫微') + '）、天府（' + at('天府') + '）',
+      '帝库会照，主格局有依托。');
+  }
+  if (has('天府') && has('天相')) {
+    add('府相朝垣', '三方四正见天府（' + at('天府') + '）、天相（' + at('天相') + '）',
+      '库相会照，主稳守与承接。');
+  }
+  if (has('天机') && has('太阴') && has('天同') && has('天梁')) {
+    add('机月同梁', '三方四正见天机、太阴、天同、天梁',
+      '四星齐会，主谋略与文事，重策划轻冲锋。');
+  }
+  if (has('七杀') && has('破军') && has('贪狼')) {
+    add('杀破狼', '三方四正见七杀、破军、贪狼',
+      '变动格局，主开创与转折，忌守成。');
+  }
+  if (inMing.indexOf('太阳') >= 0 && inMing.indexOf('太阴') >= 0) {
+    add('日月同临', '命宫太阳、太阴同宫',
+      '日月并守，主内外兼顾，情绪与事业同频。');
+  }
+  const sun = find('太阳'), moon = find('太阴');
+  if (sun && moon) {
+    if (sun.earthlyBranch === '卯' && ['酉', '戌'].indexOf(moon.earthlyBranch) >= 0) {
+      add('日照雷门·月朗天门', '太阳在卯、太阴在' + moon.earthlyBranch,
+        '日升月升各得其位，主名望与外显。');
+    }
+  }
+  if (inMing.indexOf('巨门') >= 0 && inMing.indexOf('太阳') >= 0) {
+    add('巨日同宫', '命宫巨门、太阳同宫', '主口才与曝光，宜以言立身。');
+  }
+  if (has('太阳') && has('天梁') && has('文昌') && has('禄存')) {
+    add('阳梁昌禄', '三方四正见太阳、天梁、文昌、禄存',
+      '科名禄三合，主考试、资格、文书之利。');
+  }
+  if (inMing.indexOf('巨门') >= 0 && ['子', '午'].indexOf(ming.earthlyBranch) >= 0) {
+    add('石中隐玉', '巨门坐' + ming.earthlyBranch + '宫',
+      '玉在石中，早年不显、后运方开。');
+  }
+  if (inMing.indexOf('紫微') >= 0 && ming.earthlyBranch === '午') {
+    add('极向离明', '紫微坐午宫', '帝星得位，主格局端正、喜居正位。');
+  }
+  if (inMing.indexOf('太阴') >= 0 && ming.earthlyBranch === '亥') {
+    add('月朗天门', '太阴坐亥宫', '月归水位，主清贵与内秀。');
+  }
+  if (inMing.indexOf('太阳') >= 0 && ming.earthlyBranch === '卯') {
+    add('日照雷门', '太阳坐卯宫', '日出东方，主早发与外显。');
+  }
+  if ((ming.majorStars || []).length === 0) {
+    add('命无正曜', '命宫无主星，借对宫', '主性向由环境塑形，需看对宫与三方定盘。');
+  }
+  if (inMing.indexOf('紫微') >= 0 &&
+      (inMing.indexOf('左辅') >= 0 || inMing.indexOf('右弼') >= 0)) {
+    add('君臣庆会', '命宫紫微得' +
+      [inMing.indexOf('左辅') >= 0 ? '左辅' : '', inMing.indexOf('右弼') >= 0 ? '右弼' : '']
+        .filter(Boolean).join('、'),
+      '帝星得辅，主有助力、能聚人。');
+  }
+  const huo = find('火星'), ling = find('铃星'), tan = find('贪狼');
+  if (tan && huo && huo.index === tan.index) {
+    add('火贪格', '火星与贪狼同宫于' + tan.name + '宫', '主突发之机，来得快也去得快。');
+  }
+  if (tan && ling && ling.index === tan.index) {
+    add('铃贪格', '铃星与贪狼同宫于' + tan.name + '宫', '主暗发之机，宜守时待势。');
+  }
+  const yang = find('擎羊');
+  if (yang && yang.earthlyBranch === '午') {
+    add('马头带箭', '擎羊坐午宫', '主威权与冲劲，忌过刚。');
+  }
+  if (inMing.indexOf('天相') >= 0) {
+    const lz = find('廉贞'), qy = find('擎羊');
+    if (lz && qy) {
+      const a = lz.index, b = qy.index;
+      if ((a + 1) % 12 === ming.index && (b + 11) % 12 === ming.index) {
+        add('刑囚夹印', '廉贞、擎羊夹命宫天相', '主压力与规范，宜守法守序。');
+      }
+    }
+  }
+  return out;
+}
+
+function showPatterns() {
+  const body = document.getElementById('pattern-body');
+  if (!STATE.chart) { body.innerHTML = '<div class="none">先排一张盘</div>'; return; }
+  const list = analyzePatterns(STATE.chart);
+  if (!list.length) {
+    body.innerHTML = '<div class="none">本次未命中判据库中的格局<br>' +
+      '（当前收录 ' + 18 + ' 项，以主星与三方四正为判，不作吉凶断语）</div>';
+  } else {
+    body.innerHTML = list.map(function (it) {
+      return '<div class="pat"><h4>' + esc(it.name) + '</h4>' +
+        '<div class="w">依据：' + esc(it.where) + '</div>' +
+        '<div class="n">' + esc(it.note) + '</div></div>';
+    }).join('') +
+      '<div class="w" style="margin-top:8px">仅按盘面形式判定，未计庙旺、四化与限运，不作吉凶结论。</div>';
+  }
+  openSheet('sheet-pattern');
+}
+
 /* 显示模式面板 */
 function syncDisplay() {
   document.getElementById('d-hua').checked = STATE.showHua;
@@ -1531,7 +1669,7 @@ document.querySelectorAll('.ditem').forEach(function (b) {
       return;
     }
     if (act === 'ai') { alert('AI 分析需要登录平台账号，在 8000 入口可用'); return; }
-    if (act === 'pattern') { alert('格局分析：判据库开发中'); return; }
+    if (act === 'pattern') { showPatterns(); return; }
     if (act === 'adjust') { alert('命盘调整：晚子时/闰月/流派开关开发中'); return; }
     if (act === 'reverse') { alert('四柱反查：开发中'); return; }
   });
