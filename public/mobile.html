@@ -771,8 +771,21 @@ body {
   animation: siDraw .7s var(--ease) forwards;
 }
 @keyframes siDraw { to { stroke-dashoffset: 0; } }
-.si-star { animation: siBorn .4s var(--ease) backwards; }
-@keyframes siBorn { from { opacity: 0; } to { opacity: 1; } }
+.si-fly { transition: opacity .35s var(--ease); }
+.si-fly-glow { opacity: .28; }
+.si-cap { fill: #0B0A11; fill-opacity: .88; }
+.si-land { animation: siLand .55s var(--ease) backwards; transform-box: fill-box; transform-origin: center; }
+@keyframes siLand { from { transform: scale(.3); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+.si-glow { opacity: .16; }
+.si-kind {
+  font-family: var(--sans); font-size: 11px; font-weight: 700;
+  paint-order: stroke; stroke: rgba(10,9,16,.92); stroke-width: 2.6px; stroke-linejoin: round;
+}
+.si-name {
+  font-family: var(--serif); font-size: 11px; letter-spacing: .5px; fill: #FBF5E9;
+  paint-order: stroke; stroke: rgba(10,9,16,.95); stroke-width: 2.8px; stroke-linejoin: round;
+}
+.si-dot { animation: siLand .45s var(--ease) backwards; }
 .si-loop {
   fill: none; stroke-width: 1.4; stroke-dasharray: 2 3;
   animation: siLoopSpin 10s linear infinite;
@@ -1724,7 +1737,7 @@ const SIHUA = {
   癸: ['破军','巨门','太阴','贪狼'],
 };
 const SI_KINDS = ['禄', '权', '科', '忌'];
-const SI_COLORS = { 禄: '#6FCB96', 权: '#B78BE8', 科: '#6FA8E8', 忌: '#F07258' };
+const SI_COLORS = { 禄: '#7CC79A', 权: '#AC90C8', 科: '#87AECB', 忌: '#CE8270' };
 
 function findStarPalace(name) {
   if (!state.chart) return null;
@@ -1735,7 +1748,9 @@ function findStarPalace(name) {
   return null;
 }
 
+let sihuaRaf = null;
 function clearSihua() {
+  if (sihuaRaf) { cancelAnimationFrame(sihuaRaf); sihuaRaf = null; }
   const layer = document.getElementById('si-layer');
   if (layer) layer.innerHTML = '';
   document.querySelectorAll('.w-palace.si-target').forEach((el) => el.classList.remove('si-target'));
@@ -1756,50 +1771,156 @@ function drawSihua(idx, stemOverride, sourceIdxOverride) {
   // 禄权科忌各走一条：起点沿切线错开，曲率也错开，避免相邻宫位的线粘在一起
   const CURVE = [0.16, 0.36, 0.56, 0.28];
   const OFFSET = [-11, -3, 4, 12];
+  const STAR = 'M0,-7.6 L2.1,-2.4 L7.8,-2.1 L3.3,1.3 L4.6,7 L0,3.8 L-4.6,7 L-3.3,1.3 L-7.8,-2.1 L-2.1,-2.4 Z';
   const tang = (deg, offset) => {
     const a = (deg - 90) * Math.PI / 180;
-    const rx = Math.cos(a);
-    const ry = Math.sin(a);
+    const rx = Math.cos(a), ry = Math.sin(a);
     return [200 + LR * rx - ry * offset, 200 + LR * ry + rx * offset];
   };
-  let html = '';
+  const inner = (deg, offset, radius) => {
+    const a = (deg - 90) * Math.PI / 180;
+    const rx = Math.cos(a), ry = Math.sin(a);
+    return [200 + radius * rx - ry * offset, 200 + radius * ry + rx * offset];
+  };
+  /** 落点星章：深色胶囊把「整颗星 + 四化字 + 星名」一起托住，不与宫位文字混在一起 */
+  const badge = (x, y, name, kind, color, delay) => `
+    <g transform="translate(${x.toFixed(1)},${y.toFixed(1)})">
+      <g class="si-land" style="animation-delay:${delay.toFixed(2)}s">
+        <rect class="si-cap" x="-14" y="-13" width="66" height="26" rx="13"
+              stroke="${color}" stroke-width=".9" />
+        <circle class="si-glow" cx="-1" cy="0" r="15" fill="${color}" />
+        <circle cx="-1" cy="0" r="10" fill="${color}" stroke="#FBF5E9" stroke-width="1" />
+        <path d="${STAR}" transform="translate(-1,0) scale(.95)" fill="#FBF5E9" />
+        <text class="si-kind" x="14" y="4" fill="${color}">${kind}</text>
+        <text class="si-name" x="28" y="4">${esc(name)}</text>
+      </g>
+    </g>`;
 
+  // 先把四条飞星的目标信息收集齐
+  const items = [];
   stars.forEach((name, i) => {
     const kind = SI_KINDS[i];
     const color = SI_COLORS[kind];
     const target = findStarPalace(name);
     if (!target) return;
-
-    // 目标宫位闪烁提示
     document.querySelectorAll('.w-palace').forEach((el) => {
       if (Number(el.dataset.i) === target.index) el.classList.add('si-target');
     });
-
     const from = tang(srcDeg, OFFSET[i]);
+    const tDeg = BRANCH_DEG[target.earthlyBranch] || 0;
+    const begin = i * 0.28 + 0.25;
+    const dur = 1.0;
+    const arrive = begin + dur;
+    const self = target.index === srcIdx;
+    items.push({
+      i, name, kind, color, from, tDeg, begin, dur, arrive, self,
+      deg: self ? srcDeg : tDeg,
+      off: self ? (i - 1.5) * 20 : OFFSET[i] * 2.2,
+    });
+  });
 
-    if (target.index === srcIdx) {
-      // 自化：沿切线错开画旋转小环
-      const lp = tang(srcDeg, (i - 1.5) * 8);
+  // 落点排布：四个四化先按不同半径放，再迭代推开，避免任意宫位下标签叠在一起
+  const RADII = [122, 84, 126, 90];
+  const unit = (deg) => {
+    const a = (deg - 90) * Math.PI / 180;
+    return [Math.cos(a), Math.sin(a)];
+  };
+  const units = items.map((it) => unit(it.deg));
+  const pts = items.map((it) => inner(it.deg, it.off, RADII[it.i]));
+  const apart = (a, b, push) => {
+    // 同时沿径向和屏幕垂直方向分开，避免同角度的两个标签怎么推都贴在一起
+    const dir = (a + b) % 2 === 0 ? 1 : -1;
+    pts[a] = [pts[a][0] + units[a][0] * push * .4, pts[a][1] + units[a][1] * push * .4 + dir * push];
+    pts[b] = [pts[b][0] - units[b][0] * push * .4, pts[b][1] - units[b][1] * push * .4 - dir * push];
+  };
+  for (let pass = 0; pass < 20; pass += 1) {
+    let moved = false;
+    for (let a = 0; a < pts.length; a += 1) {
+      for (let b = a + 1; b < pts.length; b += 1) {
+        if (Math.abs(pts[a][0] - pts[b][0]) < 70 && Math.abs(pts[a][1] - pts[b][1]) < 31) {
+          apart(a, b, 15);
+          moved = true;
+        }
+      }
+    }
+    if (!moved) break;
+  }
+  // 兜底：还有贴着的，直接上下拉开，保证任意宫位四个星章都不叠
+  for (let a = 0; a < pts.length; a += 1) {
+    for (let b = a + 1; b < pts.length; b += 1) {
+      if (Math.abs(pts[a][0] - pts[b][0]) < 70 && Math.abs(pts[a][1] - pts[b][1]) < 31) {
+        const dir = pts[a][1] <= pts[b][1] ? -1 : 1;
+        pts[a][1] += dir * 17;
+        pts[b][1] -= dir * 17;
+      }
+    }
+  }
+  const land = pts;
+
+  let html = '';
+  const flights = [];
+  items.forEach((it, k) => {
+    if (it.self) {
+      // 自化：旋转小环 + 一颗完整星章
+      const lp = tang(srcDeg, (it.i - 1.5) * 8);
       html += `<circle class="si-loop" cx="${lp[0].toFixed(1)}" cy="${lp[1].toFixed(1)}" r="9"
-                 stroke="${color}" style="animation-delay:${i * 120}ms" />`;
+                 stroke="${it.color}" style="animation-delay:${(it.i * 0.12).toFixed(2)}s" />`;
+      html += badge(land[k][0], land[k][1], it.name, it.kind, it.color, it.arrive);
       return;
     }
 
-    const to = tang(BRANCH_DEG[target.earthlyBranch] || 0, OFFSET[i]);
-    const mx = (from[0] + to[0]) / 2;
-    const my = (from[1] + to[1]) / 2;
-    const cx = 200 + (mx - 200) * CURVE[i];
-    const cy = 200 + (my - 200) * CURVE[i];
-    const d = `M ${from[0].toFixed(1)} ${from[1].toFixed(1)} Q ${cx.toFixed(1)} ${cy.toFixed(1)} ${to[0].toFixed(1)} ${to[1].toFixed(1)}`;
+    const to = tang(it.tDeg, OFFSET[it.i]);
+    const mx = (it.from[0] + to[0]) / 2;
+    const my = (it.from[1] + to[1]) / 2;
+    const cx = 200 + (mx - 200) * CURVE[it.i];
+    const cy = 200 + (my - 200) * CURVE[it.i];
+    const d = `M ${it.from[0].toFixed(1)} ${it.from[1].toFixed(1)} Q ${cx.toFixed(1)} ${cy.toFixed(1)} ${to[0].toFixed(1)} ${to[1].toFixed(1)}`;
 
-    html += `<path class="si-line" d="${d}" stroke="${color}" pathLength="1"
-               style="animation-delay:${i * 180}ms;filter:drop-shadow(0 0 4px ${color})" />`;
-    html += `<circle class="si-star" r="3.4" fill="${color}" style="animation-delay:${i * 180}ms;filter:drop-shadow(0 0 6px ${color})">
-               <animateMotion dur="${(1.4 + i * 0.22).toFixed(2)}s" begin="${(i * 0.28).toFixed(2)}s" repeatCount="indefinite" path="${d}" />
-             </circle>`;
+    // 1) 飞线
+    html += `<path class="si-line" d="${d}" stroke="${it.color}" pathLength="1"
+               style="animation-delay:${(it.i * 0.18).toFixed(2)}s;filter:drop-shadow(0 0 4px ${it.color})" />`;
+    // 2) 一颗完整的星沿飞线飞过去（SMIL 的 begin 按页面加载时刻算，动态插入会错位，改用 RAF 驱动）
+    html += `<g class="si-fly" id="si-fly-${it.i}" transform="translate(${it.from[0].toFixed(1)},${it.from[1].toFixed(1)})">
+               <circle class="si-fly-glow" r="13" fill="${it.color}" />
+               <circle r="9" fill="${it.color}" stroke="#FBF5E9" stroke-width="1" />
+               <path d="${STAR}" transform="scale(.62)" fill="#FBF5E9" />
+             </g>`;
+    flights.push({
+      id: `si-fly-${it.i}`, from: it.from, cx, cy, to,
+      begin: it.begin, dur: it.dur,
+    });
+    // 3) 线末端彩色箭头，指明飞到的宫位
+    const ang = Math.atan2(to[1] - cy, to[0] - cx) * 180 / Math.PI;
+    html += `<path class="si-dot" d="M0,-4.5 L8,0 L0,4.5 Z" fill="${it.color}"
+               transform="translate(${to[0].toFixed(1)},${to[1].toFixed(1)}) rotate(${ang.toFixed(1)})"
+               style="animation-delay:${it.arrive.toFixed(2)}s" />`;
+    // 4) 飞到的那颗星整颗绽开：五角星 + 禄权科忌 + 星名（辅星也照常显示）
+    html += badge(land[k][0], land[k][1], it.name, it.kind, it.color, it.arrive);
   });
 
   layer.innerHTML = html;
+
+  // 沿二次贝塞尔逐帧推进四颗星；飞到终点淡出，正好接上落点星章绽开
+  const t0 = performance.now();
+  const tick = (now) => {
+    let running = false;
+    flights.forEach((f) => {
+      const el = document.getElementById(f.id);
+      if (!el) return;
+      const t = (now - t0 - f.begin * 1000) / (f.dur * 1000);
+      const u = Math.max(0, Math.min(1, t));
+      const e = 1 - Math.pow(1 - u, 3);              // 先快后慢，落点更稳
+      const inv = 1 - e;
+      const x = inv * inv * f.from[0] + 2 * inv * e * f.cx + e * e * f.to[0];
+      const y = inv * inv * f.from[1] + 2 * inv * e * f.cy + e * e * f.to[1];
+      const sc = 0.85 + e * 0.25;
+      el.setAttribute('transform', `translate(${x.toFixed(1)},${y.toFixed(1)}) scale(${sc.toFixed(2)})`);
+      if (t < 1) running = true;
+      else if (el.style.opacity !== '0') el.style.opacity = '0';
+    });
+    sihuaRaf = running ? requestAnimationFrame(tick) : null;
+  };
+  if (flights.length) sihuaRaf = requestAnimationFrame(tick);
 }
 
 function selectPalace(idx) {
