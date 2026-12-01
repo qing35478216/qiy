@@ -356,6 +356,7 @@ fn meta_json() -> Value {
         "endpoints": [
             { "method": "GET", "path": "/api/v1/health", "desc": "健康检查" },
             { "method": "POST", "path": "/api/v1/astrolabe", "desc": "排盘" },
+            { "method": "POST", "path": "/api/v1/view", "desc": "单次返回本命盘与运限" },
             { "method": "POST", "path": "/api/v1/horoscope", "desc": "运限" },
             { "method": "POST", "path": "/api/v1/timeline", "desc": "运限时间轴" },
             { "method": "POST", "path": "/api/v1/text", "desc": "完整盘面文本" },

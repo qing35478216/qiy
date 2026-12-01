@@ -379,6 +379,7 @@ async function apply(patch) {
 async function main() { await refresh(); }
 
 async function refresh() {
+  const my = ++REQ_TOKEN;          // 快速连点只认最后一次响应，避免旧结果覆盖新盘
   let chart, horo = null;
   try {
     const body = {
@@ -393,6 +394,7 @@ async function refresh() {
     });
     const d = await r.json();
     if (!d.ok) throw new Error(d.message || '排盘失败');
+    if (my !== REQ_TOKEN) return;
     chart = d.chart;
     horo = d.horoscope || null;
   } catch (e) {
@@ -689,6 +691,7 @@ const HUA4 = ['禄','权','科','忌'];
 const MN2 = {'正':1,'二':2,'三':3,'四':4,'五':5,'六':6,'七':7,'八':8,'九':9,
              '十':10,'冬':11,'腊':12};
 const STATE = { chart: null, horo: null, cases: [] };
+let REQ_TOKEN = 0;
 
 function iso(d) { return d.toISOString().slice(0, 10); }
 function curTarget() { return TARGET || iso(new Date()); }
