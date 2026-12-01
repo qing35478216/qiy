@@ -644,6 +644,14 @@ body {
 .tl-cell:first-child { border-left: 0; }
 .tl-cell .a { font-size: 10.5px; color: var(--muted); white-space: nowrap; }
 .tl-cell .b { font-size: 8px; color: var(--faint); white-space: nowrap; }
+.tl-cells.wrap { display: grid; grid-template-columns: repeat(6, 1fr); }
+/* 可横向滚动的行给个渐隐提示，暗示还能划 */
+.tl-cells:not(.wrap) { mask-image: linear-gradient(to right, #000 88%, transparent); -webkit-mask-image: linear-gradient(to right, #000 88%, transparent); }
+.tl-cells.wrap .tl-cell { border-left: 1px solid var(--card-line); min-width: 0; flex: none; }
+.tl-cells.wrap .tl-cell:nth-child(6n+1) { border-left: 0; }
+.tl-cells.wrap .tl-cell:nth-child(n+7) { border-top: 1px solid var(--card-line); }
+@keyframes tlPop { from { transform: translateY(5px) scale(.97); } to { transform: none; } }
+.tl-row.pop .tl-cells { animation: tlPop .2s var(--ease); }
 .tl-cell.active { background: rgba(201,162,39,.1); box-shadow: inset 0 -2px 0 var(--gold); }
 .tl-cell.active .a { color: var(--gold-hi); }
 .tl-cell.active .b { color: #A08A45; }
@@ -928,7 +936,7 @@ body {
       <div class="tl" id="tl-wrap">
         <div class="tl-row"><div class="tl-label">大限</div><div class="tl-cells" id="tl-decadal"></div></div>
         <div class="tl-row"><div class="tl-label">流年</div><div class="tl-cells" id="tl-year"></div></div>
-        <div class="tl-row"><div class="tl-label">流月</div><div class="tl-cells" id="tl-month"></div></div>
+        <div class="tl-row"><div class="tl-label">流月</div><div class="tl-cells wrap" id="tl-month"></div></div>
       </div>
       <div class="ai-card" id="ai-card">
         <div class="he-ph">AI 解读 <span>能重排盘 · 直接问 · 消耗 AI 积分</span></div>
@@ -1026,7 +1034,7 @@ const state = {
   city: '', useSolar: false,
   chart: null, meta: null, timeline: null,
   decadalIdx: 0, year: null, month: null, monthCache: {}, horoCache: {},
-  horoscope: null, reqId: 0, birthToken: 0, selected: null,
+  horoscope: null, reqId: 0, birthToken: 0, lastMonthKey: null, selected: null,
   viewMode: 'natal',
   me: null,
   history: [],
@@ -1445,10 +1453,46 @@ function renderTimeline() {
       <span class="a">${y.year}</span><span class="b">${esc(y.ganZhi)}</span>
     </div>`).join('');
 
-  $('tl-month').innerHTML = (state.monthCache[state.year] || []).map((m) => `
+  const months = (state.monthCache[state.year] || []).map((m) => `
     <div class="tl-cell${m.month === state.month ? ' active' : ''}" data-kind="month" data-m="${m.month}">
       <span class="a">${m.isLeapMonth ? '闰' : ''}${MONTH_NAMES[m.month-1]}</span><span class="b">${esc(m.ganZhi)}</span>
     </div>`).join('');
+  const monthBox = $('tl-month');
+  monthBox.innerHTML = months;
+  // 12 个月排两行；闰月 13 个就排 7 列，避免最后一行只剩一个
+  const n = (state.monthCache[state.year] || []).length || 12;
+  monthBox.style.gridTemplateColumns = `repeat(${Math.ceil(n / 2)}, 1fr)`;
+  centerActive('tl-decadal');
+  centerActive('tl-year');
+  // 换流年时给流月一点反馈，别硬切
+  if (state.lastMonthKey !== state.year) {
+    state.lastMonthKey = state.year;
+    const row = $('tl-month').closest('.tl-row');
+    row.classList.remove('pop');
+    void row.offsetWidth;
+    row.classList.add('pop');
+  }
+}
+
+/** 点完流年，把整条运限滚到导航栏上方，别让流月被挡住 */
+function ensureTimelineVisible() {
+  const el = $('tl-wrap');
+  const tab = document.querySelector('.tabbar');
+  const app = document.querySelector('.app');
+  if (!el || !tab || !app) return;
+  // 导航栏是浮在滚动容器上的，layout 上看不出遮挡，要按实际位置算
+  const overlap = el.getBoundingClientRect().bottom - (tab.getBoundingClientRect().top - 6);
+  if (overlap > 0) app.scrollBy({ top: overlap, behavior: 'smooth' });
+}
+
+/** 横向滚动的行把选中项滚到中间（平滑） */
+function centerActive(id) {
+  const box = document.getElementById(id);
+  if (!box || box.scrollWidth <= box.clientWidth) return;
+  const el = box.querySelector('.tl-cell.active');
+  if (!el) return;
+  const left = el.offsetLeft - (box.clientWidth - el.offsetWidth) / 2;
+  box.scrollTo({ left: Math.max(0, left), behavior: 'smooth' });
 }
 
 async function goToPeriod({ decadalIdx, year, month, kind }) {
@@ -1475,6 +1519,7 @@ async function goToPeriod({ decadalIdx, year, month, kind }) {
   else if (kind === 'year') state.viewMode = 'yearly';
   else if (kind === 'month') state.viewMode = 'yearly';
   renderMiniBoard();
+  ensureTimelineVisible();
   if (kind === 'decadal') setTimeout(() => prefetchDecadal(state.decadalIdx + 1), 400);
 }
 
