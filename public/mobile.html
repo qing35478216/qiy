@@ -581,15 +581,21 @@ body {
 }
 .wheel-svg .link.body { stroke: rgba(200,80,58,.7); stroke-width: 1.3; stroke-dasharray: none; }
 /* 三方四正：虚线勾勒 + 四正小星点 */
-.wheel-svg .trine {
-  fill: none; stroke: rgba(226,198,133,.72); stroke-width: 1.5;
+.trine-overlay {
+  position: absolute; inset: 0; width: 100%; height: 100%;
+  pointer-events: none; z-index: 4; overflow: visible;
+  /* 中宫是 translateZ(30px)，虚线要比它更高才能穿过中心 */
+  transform: translateZ(40px);
+}
+.trine-overlay .trine {
+  fill: none; stroke: rgba(226,198,133,.75); stroke-width: 1.5;
   stroke-dasharray: 6 4; stroke-linejoin: round;
 }
-.wheel-svg .trine-ray {
+.trine-overlay .trine-ray {
   fill: none; stroke: rgba(226,198,133,.62); stroke-width: 1.3;
   stroke-dasharray: 2 2;
 }
-.wheel-svg .trine-dot {
+.trine-overlay .trine-dot {
   fill: rgba(240,216,154,.9);
   filter: drop-shadow(0 0 3px rgba(226,198,133,.7));
 }
@@ -1447,10 +1453,9 @@ function renderMiniBoard() {
     bodyLink = `<path class="link body" d="M ${a[0].toFixed(1)} ${a[1].toFixed(1)} L ${b[0].toFixed(1)} ${b[1].toFixed(1)}" />`;
   }
 
-  // 三方四正虚线：本宫 + 三合两宫 + 对宫，随当前选中宫位变化。
-  // 端点收在半径 100 的空白环带内，弦上任意点到圆心距离都 ≤ 100，
-  // 因此整条虚线都不会进入宫位文字区（107~173）
-  let trineLink = '';
+  // 三方四正虚线：独立叠在中宫之上，补两条穿心线，连贯穿过中心。
+  // 端点半径 100，弦/直径上任意点都 ≤100，绝不进入宫位文字区（107~173）
+  let trineOverlay = '';
   const focusIdx = Number.isInteger(state.selected) ? state.selected : soulP?.index;
   const focus = focusIdx !== undefined ? c.palaces[focusIdx] : null;
   if (focus) {
@@ -1459,14 +1464,30 @@ function renderMiniBoard() {
       const p = c.palaces[(focus.index + k) % 12];
       return polar(CX, CY, TR, BRANCH_DEG[p.earthlyBranch]);
     });
-    trineLink = `<path class="trine" d="M ${pts.map((p) => `${p[0].toFixed(1)} ${p[1].toFixed(1)}`).join(' L ')} Z" />`
-      + pts.map((p) => {
-        // 每个四正点朝外补一小段虚线，指向对应宫位（半径 100→106，仍在文字区之外）
-        const ux = (p[0] - 200) / TR, uy = (p[1] - 200) / TR;
-        const qx = 200 + ux * 106, qy = 200 + uy * 106;
-        return `<circle class="trine-dot" cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="2.8" />`
-          + `<path class="trine-ray" d="M ${p[0].toFixed(1)} ${p[1].toFixed(1)} L ${qx.toFixed(1)} ${qy.toFixed(1)}" />`;
-      }).join('');
+    const xy = (p) => `${p[0].toFixed(1)} ${p[1].toFixed(1)}`;
+    // 闭合四边形 + 对宫直径(0↔3，精确穿心) + 三合连线(1↔2)，在中心交叉
+    const shape = `<path class="trine" d="M ${pts.map(xy).join(' L ')} Z" />`
+      + `<path class="trine" d="M ${xy(pts[0])} L ${xy(pts[3])}" />`
+      + `<path class="trine" d="M ${xy(pts[1])} L ${xy(pts[2])}" />`;
+    const dots = pts.map((p) => {
+      // 每个四正点朝外补一小段虚线，指向对应宫位（100→106，仍在文字区之外）
+      const ux = (p[0] - 200) / TR, uy = (p[1] - 200) / TR;
+      const qx = 200 + ux * 102, qy = 200 + uy * 102;
+      return `<circle class="trine-dot" cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="2.8" />`
+        + `<path class="trine-ray" d="M ${xy(p)} L ${qx.toFixed(1)} ${qy.toFixed(1)}" />`;
+    }).join('');
+    trineOverlay = `<svg class="trine-overlay" viewBox="0 0 400 400">
+      <defs>
+        <radialGradient id="trineFade">
+          <stop offset="0" stop-color="#fff" stop-opacity=".45" />
+          <stop offset="31%" stop-color="#fff" stop-opacity=".45" />
+          <stop offset="40%" stop-color="#fff" stop-opacity="1" />
+          <stop offset="100%" stop-color="#fff" stop-opacity="1" />
+        </radialGradient>
+        <mask id="trineMask"><rect x="0" y="0" width="400" height="400" fill="url(#trineFade)" /></mask>
+      </defs>
+      <g mask="url(#trineMask)">${shape}${dots}</g>
+    </svg>`;
   }
 
   // 黄道式分界菱形：半径 178 在宫位文字区（107~173）之外，不压字
@@ -1532,7 +1553,6 @@ function renderMiniBoard() {
     <div class="wheel-halo h2"></div>
     <svg class="wheel-svg" viewBox="0 0 400 400">
       ${sectors}
-      ${trineLink}
       ${bodyLink}
       <g id="si-layer"></g>
       <circle class="ring outer" cx="200" cy="200" r="190" />
@@ -1548,6 +1568,7 @@ function renderMiniBoard() {
     </svg>
     ${labels}
     ${center}
+    ${trineOverlay}
     </div>
   `;
   initTilt();
