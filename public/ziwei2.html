@@ -48,6 +48,8 @@
     padding:5px 4px 4px;min-height:150px;display:flex;flex-direction:column;overflow:hidden}
   .cell.clk{cursor:pointer}
   .cell.on{background:#333;box-shadow:inset 0 0 0 2px #4ade80}
+  .cell.compact .s{font-size:16px;width:1.1em}
+  .cell.compact .s em{display:none}
 
   /* 星曜竖列 */
   .stars{display:flex;gap:0;align-items:flex-start;flex-wrap:nowrap;overflow:hidden}
@@ -63,6 +65,10 @@
   .s.hl i,.s.hl em{color:#fff}
   .hl-l{background:#2f8f3a} .hl-q{background:#7a4fbf}
   .hl-k{background:#2f6fd0} .hl-j{background:#c0392b}
+  .mq{display:block;font-size:9px;line-height:1.2;margin-top:1px;padding:0 1px;
+    border-radius:1px;color:#fff;text-align:center}
+  .mq-l{background:#2f8f3a} .mq-q{background:#7a4fbf}
+  .mq-k{background:#2f6fd0} .mq-j{background:#c0392b}
 
   /* 流曜小字（右上） */
   .flow{position:absolute;top:20px;right:2px;display:flex;flex-direction:column;gap:0}
@@ -77,6 +83,9 @@
   /* 底部：神煞 / 红标签 / 竖排干支 */
   .foot{display:flex;align-items:flex-end;justify-content:space-between;gap:2px;margin-top:auto}
   .ss{display:flex;flex-direction:column;gap:1px;color:#ececec;font-size:11px;line-height:1.25}
+  .tags2{display:flex;flex-direction:column;gap:1px;align-items:center}
+  .tg{font-size:9px;line-height:1.3;padding:0 3px;border-radius:2px;color:#fff}
+  .tg.b{background:#2f6fd0} .tg.g{background:#2f7030}
   .pname{background:var(--tag-red);color:#fff;font-size:12.5px;padding:1px 4px;
     border-radius:2px;white-space:nowrap;letter-spacing:1px}
   .edge{display:flex;align-items:flex-start;gap:5px;writing-mode:vertical-rl;
@@ -145,6 +154,63 @@
     font-style:normal;font-size:15px;line-height:26px;color:#fff}
   nav a.on i{background:#d9c9ff;color:#6a4fd0;box-shadow:0 0 8px #b9a0ff}
   .note{padding:5px 10px;font-size:9.5px;color:#888;text-align:center;background:#5a5a5a}
+
+  /* 命例管理页 */
+  .casepage{position:fixed;inset:0;z-index:70;max-width:430px;margin:0 auto;
+    background:#e9e9e9;color:#222;display:none;flex-direction:column;overflow:hidden}
+  .casepage.on{display:flex}
+  .cp-head{height:46px;display:flex;align-items:center;justify-content:space-between;
+    padding:0 12px;background:#dcdcdc;border-bottom:1px solid #b8b8b8}
+  .cp-head button{background:none;border:0;font-size:16px;color:#222;font-family:inherit;padding:4px}
+  .cp-head b{font-size:19px;font-weight:500;letter-spacing:1px}
+  .cp-tools{display:flex;gap:8px;padding:8px 10px;background:#e9e9e9}
+  .cp-tools button{flex:1;background:#c9c9c9;border:1px solid #b0b0b0;border-radius:4px;
+    padding:8px 0;font-size:14px;color:#222;font-family:inherit}
+  .cp-search{display:flex;align-items:center;gap:6px;margin:0 10px 8px;padding:0 10px;
+    background:#fff;border:1px solid #c0c0c0;border-radius:4px;height:38px}
+  .cp-search input{flex:1;border:0;background:none;font-size:15px;outline:none;color:#222;font-family:inherit}
+  .cp-search button{background:#8a8a8a;border:0;color:#fff;width:20px;height:20px;
+    border-radius:50%;font-size:12px;line-height:20px;padding:0}
+  .cp-groups{display:flex;flex-wrap:wrap;gap:4px;padding:0 10px 6px}
+  .cp-groups button{background:#cfcfcf;border:0;padding:6px 9px;font-size:13px;color:#222;
+    font-family:inherit}
+  .cp-groups button.on{background:#7a5ad0;color:#fff}
+  .cp-groups button.gp2{background:#c4c4c4;color:#333}
+  .cp-groups button.gear{background:#c4c4c4;padding:6px 8px}
+  .cp-table{flex:1;display:flex;flex-direction:column;margin:0 10px;background:#f4f4f4;
+    border:1px solid #c0c0c0;overflow:hidden}
+  .cp-thead{display:flex;background:#1f7ed0;color:#fff;font-size:14px}
+  .cp-thead span{padding:7px 6px}
+  .cp-thead span:nth-child(1){flex:0 0 26%}
+  .cp-thead span:nth-child(2){flex:0 0 14%}
+  .cp-thead span:nth-child(3){flex:1}
+  .cp-thead span:nth-child(4){flex:0 0 18%}
+  .cp-rows{flex:1;overflow-y:auto}
+  .cp-row{display:flex;font-size:14px;color:#222;border-bottom:1px solid #ddd;background:#fafafa}
+  .cp-row:nth-child(even){background:#f0f0f0}
+  .cp-row.on{background:#c9d8f5}
+  .cp-row span{padding:9px 6px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .cp-row span:nth-child(1){flex:0 0 26%}
+  .cp-row span:nth-child(2){flex:0 0 14%}
+  .cp-row span:nth-child(3){flex:1}
+  .cp-row span:nth-child(4){flex:0 0 18%;color:#666}
+  .cp-foot{display:flex;gap:8px;padding:10px;background:#e9e9e9}
+  .cp-foot button{flex:1;background:#b8b8b8;border:1px solid #a0a0a0;border-radius:4px;
+    padding:9px 0;font-size:14px;color:#222;font-family:inherit}
+  .cp-foot button.primary{background:#7a5ad0;border-color:#6a4ac0;color:#fff}
+
+  /* 左右功能抽屉 */
+  .drawer{position:fixed;top:0;bottom:0;width:178px;z-index:60;display:flex;flex-direction:column;
+    background:rgba(26,26,26,.97);padding:58px 0 18px;
+    transition:transform .22s ease;box-shadow:0 0 24px rgba(0,0,0,.6)}
+  .drawer.left{left:0;transform:translateX(-102%)}
+  .drawer.right{right:0;transform:translateX(102%)}
+  .drawer.on{transform:translateX(0)}
+  .ditem{background:none;border:0;border-bottom:1px solid #383838;color:#ececec;
+    font-size:14.5px;text-align:left;padding:14px 16px;font-family:inherit;letter-spacing:1px}
+  .ditem.sec{color:#c2c2c2;font-size:14px;padding:13px 16px}
+  .ditem:active{background:#3a3a3a}
+  .ditem.on{color:#8fc8ff}
 
   /* 抽屉（沿用） */
   .mask{position:fixed;inset:0;background:rgba(0,0,0,.55);opacity:0;pointer-events:none;
@@ -236,6 +302,54 @@
   <div class="note" id="note"></div>
 
   <div class="mask" id="mask"></div>
+
+  <section class="casepage" id="case-page">
+    <div class="cp-head">
+      <button id="cp-close">关闭</button>
+      <b>文墨天机专业版</b>
+      <button id="cp-chart">命盘 ›</button>
+    </div>
+    <div class="cp-tools">
+      <button id="cp-export">⬇ 导出命例</button>
+      <button id="cp-import">⬆ 导入命例</button>
+      <button id="cp-me">我</button>
+    </div>
+    <div class="cp-search"><input id="cp-q" placeholder="搜索姓名 / 备注"><button id="cp-clear">✕</button></div>
+    <div class="cp-groups" id="cp-groups"></div>
+    <div class="cp-table">
+      <div class="cp-thead"><span>姓名</span><span>性别</span><span>生辰</span><span>备注</span></div>
+      <div class="cp-rows" id="cp-rows"></div>
+    </div>
+    <div class="cp-foot">
+      <button id="cp-add">＋ 添加</button><button id="cp-edit">✎ 修改</button>
+      <button id="cp-del">✕ 删除</button><button class="primary" id="cp-cast">◈ 排盘</button>
+    </div>
+    <nav>
+      <a class="on"><i>◎</i>命盘</a><a><i>?</i>帮助</a><a><i>i</i>关于</a><a><i>⇥</i>退出</a>
+    </nav>
+  </section>
+
+  <aside class="drawer left" id="drawer-left">
+    <button class="ditem" data-act="ai">AI分析</button>
+    <button class="ditem" data-act="pattern">格局分析</button>
+    <button class="ditem sec" data-act="compact">精简星曜</button>
+    <button class="ditem sec" data-act="adjust">命盘调整</button>
+    <button class="ditem sec" data-act="display">显示模式</button>
+    <button class="ditem sec" data-act="hidebirth">隐藏生辰</button>
+    <button class="ditem sec" data-act="shot">截图保存</button>
+    <button class="ditem sec" data-act="print">投屏打印</button>
+  </aside>
+
+  <aside class="drawer right" id="drawer-right">
+    <button class="ditem" data-act="new">新建命盘</button>
+    <button class="ditem" data-act="reverse">四柱反查</button>
+    <button class="ditem" data-act="zizhan">紫占排盘</button>
+    <button class="ditem" data-act="year">今年流盘</button>
+    <button class="ditem" data-act="month">本月流盘</button>
+    <button class="ditem" data-act="day">今日流盘</button>
+    <button class="ditem" data-act="hour">此时流盘</button>
+  </aside>
+
   <section class="sheet" id="sheet-paipan">
     <h3>排盘<button data-close="1">关闭</button></h3>
     <label>公历生日<input type="date" id="in-date"></label>
@@ -307,7 +421,10 @@ function starHTML(name, kind, brightness, mutagen) {
   const mu = (STATE.mark && STATE.mark[name]) || null;
   let h = '<div class="s ' + cls + (mu ? ' hl hl-' + HUA_CLS[mu] : '') + '">';
   for (const ch of [...String(name || '')].slice(0, 3)) h += '<i>' + esc(ch) + '</i>';
-  if (brightness) h += '<em>' + esc(brightness) + '</em>';
+  if (brightness && !STATE.compact) h += '<em>' + esc(brightness) + '</em>';
+  if (STATE.compact && mutagen) {
+    h += '<span class="mq mq-' + (HUA_CLS[mutagen] || 'l') + '">' + esc(mutagen) + '</span>';
+  }
   return h + '</div>';
 }
 
@@ -467,6 +584,7 @@ function renderGrid(chart, horo) {
       el.dataset.idx = pp.index;
       el.classList.add('clk');
       if (STATE.focus === pp.index) el.classList.add('on');
+      if (STATE.compact) el.classList.add('compact');
     }
     grid.appendChild(el);
   }
@@ -501,7 +619,9 @@ function cellHTML(p, horo) {
   let stars = '';
   (p.majorStars || []).forEach(function (x) { stars += starHTML(x.name, 'main', x.brightness, x.mutagen); });
   (p.minorStars || []).forEach(function (x) { stars += starHTML(x.name, 'aux', x.brightness, x.mutagen); });
-  (p.adjectiveStars || []).forEach(function (x) { stars += starHTML(x.name, 'adj', x.brightness, x.mutagen); });
+  if (!STATE.compact) {
+    (p.adjectiveStars || []).forEach(function (x) { stars += starHTML(x.name, 'adj', x.brightness, x.mutagen); });
+  }
 
   /* 流年：该宫地支每 12 年轮作流年命宫；小限：接口给的 ages */
   const birthZhi = String((chart && chart.chineseDate ? chart.chineseDate.split(/\s+/)[0] : '子'))[1] || '子';
@@ -513,9 +633,11 @@ function cellHTML(p, horo) {
   const dxr = p.decadal ? p.decadal.range[0] + '~' + p.decadal.range[1] : '';
 
   let ss = '';
-  [p.boshi12, p.jiangqian12, p.suiqian12].forEach(function (x) {
-    if (x) ss += '<span>' + esc(x) + '</span>';
-  });
+  if (!STATE.compact) {
+    [p.boshi12, p.jiangqian12, p.suiqian12].forEach(function (x) {
+      if (x) ss += '<span>' + esc(x) + '</span>';
+    });
+  }
 
   const tline = (horo && horo[SCOPE] && horo[SCOPE].index === idx && TARGET_LINE)
     ? '<div class="tline">' + TARGET_LINE + '</div>' : '';
@@ -523,13 +645,20 @@ function cellHTML(p, horo) {
   return '<div class="stars">' + stars + '</div>' +
     tline +
     '<div class="mid">' +
-      '<div class="ages">流年: ' + ln + '</div>' +
-      '<div class="ages">小限: ' + xl + '</div>' +
+      (STATE.compact ? '' :
+        '<div class="ages">流年: ' + ln + '</div>' +
+        '<div class="ages">小限: ' + xl + '</div>') +
       '<div class="dxbig">' + dxr + '</div>' +
     '</div>' +
     '<div class="foot">' +
-      '<div class="ss">' + ss + '</div>' +
-      '<div class="pname">' + esc(p.name) + '</div>' +
+      (ss ? '<div class="ss">' + ss + '</div>' : '') +
+      '<div class="tags2">' +
+        (STATE.showTags && horo && horo.yearly && horo.yearly.palaceNames
+          ? '<span class="tg b">年' + esc(horo.yearly.palaceNames[idx]) + '</span>' : '') +
+        (STATE.showTags && horo && horo.decadal && horo.decadal.palaceNames
+          ? '<span class="tg g">大' + esc(horo.decadal.palaceNames[idx]) + '</span>' : '') +
+        '<span class="pname">' + esc(p.name) + '</span>' +
+      '</div>' +
       '<div class="edge"><span class="cs">' + esc(p.changsheng12 || '') + '</span>' +
       '<span class="gz">' + esc(p.heavenlyStem) + esc(p.earthlyBranch) + '</span></div>' +
     '</div>';
@@ -612,13 +741,26 @@ function centerHTML(c) {
     '<line x1="100" y1="0" x2="0" y2="100" stroke="#c8c8c8" stroke-width="0.6" ' +
     'stroke-dasharray="2 2" vector-effect="non-scaling-stroke"/></svg>';
 
+  const head = '<div class="logo">文墨天机<small>pro 2.5.26<br>C5VUC</small></div>' +
+    '<div class="crow"><span>姓名: 匿 名</span><span>' + (yang ? '阳' : '阴') + gender +
+      ' ' + esc(c.fiveElementsClass || '') + '</span></div>' +
+    '<div class="crow">真太阳时: ' + (STATE.hideBirth ? '****-**-** **:**' : esc(solar) + ' ' + trueTime) + '</div>' +
+    '<div class="crow">钟表时间: ' + (STATE.hideBirth ? '****-**-** **:**' : esc(solar) + ' ' + clock) + '</div>' +
+    '<div class="crow">农历: ' + (STATE.hideBirth ? '****年**月**日 ' + esc(time) : esc(lunar) + ' ' + esc(time)) + '</div>' +
+    '<div class="crow">命主: ' + esc(c.soul || '') + ' 身主: ' + esc(c.body || '') +
+      '　子斗: ' + esc(ZHI[(ZHI.indexOf(c.earthlyBranchOfSoulPalace || '子') + 2) % 12]) + '</div>' +
+    '<div class="legend">自化图示: <b class="c-l">→禄</b> <b class="c-q">→权</b> ' +
+      '<b class="c-k">→科</b> <b class="c-j">→忌</b></div>';
+
+  if (STATE.compact) return dash + head;
+
   return dash +
     '<div class="logo">文墨天机<small>pro 2.5.26<br>C5VUC</small></div>' +
     '<div class="crow"><span>姓名: 匿 名</span><span>' + (yang ? '阳' : '阴') + gender +
       ' ' + esc(c.fiveElementsClass || '') + '</span></div>' +
-    '<div class="crow">真太阳时: ' + esc(solar) + ' ' + trueTime + '</div>' +
-    '<div class="crow">钟表时间: ' + esc(solar) + ' ' + clock + '</div>' +
-    '<div class="crow">农历: ' + esc(lunar) + ' ' + esc(time) + '</div>' +
+    '<div class="crow">真太阳时: ' + (STATE.hideBirth ? '****-**-** **:**' : esc(solar) + ' ' + trueTime) + '</div>' +
+    '<div class="crow">钟表时间: ' + (STATE.hideBirth ? '****-**-** **:**' : esc(solar) + ' ' + clock) + '</div>' +
+    '<div class="crow">农历: ' + (STATE.hideBirth ? '****年**月**日 ' + esc(time) : esc(lunar) + ' ' + esc(time)) + '</div>' +
     '<div class="crow">命主: ' + esc(c.soul || '') + ' 身主: ' + esc(c.body || '') +
       '　子斗: ' + esc((c.zodiac || '') ? ZHI[(ZHI.indexOf(c.earthlyBranchOfSoulPalace || '子') + 2) % 12] : '寅') +
       '</div>' +
@@ -721,7 +863,8 @@ function renderTables(chart, horo) {
   });
   hrRow += '</div><div class="more">›</div></div>';
 
-  document.getElementById('tables').innerHTML = dxRow + lnRow + moRow + dayRow + hrRow;
+  document.getElementById('tables').innerHTML =
+    STATE.compact ? (dxRow + lnRow) : (dxRow + lnRow + moRow + dayRow + hrRow);
 }
 
 /* ================= 交互层 ================= */
@@ -735,7 +878,22 @@ const SI_HUA = {
 const HUA4 = ['禄','权','科','忌'];
 const MN2 = {'正':1,'二':2,'三':3,'四':4,'五':5,'六':6,'七':7,'八':8,'九':9,
              '十':10,'冬':11,'腊':12};
-const STATE = { chart: null, horo: null, cases: [] };
+const STATE = { chart: null, horo: null, cases: [], compact: false, hideBirth: false, showTags: false };
+
+function openDrawer(side) {
+  closeAll();
+  document.getElementById('mask').classList.add('on');
+  document.getElementById('drawer-' + side).classList.add('on');
+}
+function closeAll() {
+  document.getElementById('mask').classList.remove('on');
+  document.querySelectorAll('.sheet').forEach(function (e) { e.classList.remove('on'); });
+  document.querySelectorAll('.drawer').forEach(function (e) { e.classList.remove('on'); });
+}
+function rerender() {
+  if (STATE.chart) renderGrid(STATE.chart, STATE.horo);
+  if (STATE.chart) renderTables(STATE.chart, STATE.horo);
+}
 let REQ_TOKEN = 0;
 
 function iso(d) {
@@ -753,7 +911,7 @@ function closeSheets() {
   document.getElementById('mask').classList.remove('on');
   document.querySelectorAll('.sheet').forEach(function (e) { e.classList.remove('on'); });
 }
-document.getElementById('mask').addEventListener('click', closeSheets);
+document.getElementById('mask').addEventListener('click', closeAll);
 document.querySelectorAll('[data-close]').forEach(function (b) {
   b.addEventListener('click', closeSheets);
 });
@@ -1026,11 +1184,215 @@ async function jumpMonth(m) {
   apply({ targetDate: iso(new Date(base.getTime() + est * 86400000)), scope: 'monthly' });
 }
 
+/* ================= 命例管理 ================= */
+const CP_KEY = 'ziwei2.cases';
+const CP_GROUPS = ['家人','朋友','同学','同事','客户','名人','其他','紫占'];
+const CP = { list: [], sel: -1, q: '', group: '家人' };
+STATE.cases = CP.list;
+
+function cpLocal() {
+  try { return JSON.parse(localStorage.getItem(CP_KEY) || '[]'); } catch (e) { return []; }
+}
+function cpSaveLocal() {
+  try { localStorage.setItem(CP_KEY, JSON.stringify(CP.list)); } catch (e) { /* ignore */ }
+}
+function cpFmt(it) {
+  return (it.date || '—') + ' ' + (HOURS[it.timeIndex] || '子') + '时';
+}
+function cpOpen() {
+  document.getElementById('case-page').classList.add('on');
+  cpLoad();
+}
+function cpClose() {
+  document.getElementById('case-page').classList.remove('on');
+}
+async function cpLoad() {
+  let list = null;
+  try {
+    const r = await fetch('/ziwei-api/history', { credentials: 'same-origin' });
+    const d = await r.json();
+    if (r.ok && d.ok) {
+      list = (d.items || []).map(function (it) {
+        let b = {};
+        try { b = JSON.parse(it.birth || '{}'); } catch (e) { b = {}; }
+        return {
+          id: it.id, name: it.name || '未命名', gender: b.gender || '男',
+          date: b.date || '', timeIndex: b.timeIndex == null ? 0 : b.timeIndex,
+          note: (it.summary || '').slice(0, 18) || '无', group: '家人', remote: true,
+        };
+      });
+    }
+  } catch (e) { list = null; }
+  CP.list = list || cpLocal();
+  STATE.cases = CP.list;
+  CP.sel = -1;
+  cpRenderGroups();
+  cpRender();
+}
+function cpRenderGroups() {
+  const box = document.getElementById('cp-groups');
+  if (!box) return;
+  let h = CP_GROUPS.map(function (g) {
+    return '<button data-g="' + g + '" class="' + (g === CP.group ? 'on' : '') + '">' + g + '</button>';
+  }).join('');
+  h += '<button class="gp2">分组</button><button class="gp2">分组</button>' +
+       '<button class="gp2">分组</button><button class="gear">⚙</button>';
+  box.innerHTML = h;
+}
+function cpRender() {
+  const rows = document.getElementById('cp-rows');
+  if (!rows) return;
+  const q = CP.q.trim();
+  const list = CP.list.filter(function (it) {
+    if (q && (it.name || '').indexOf(q) < 0 && (it.note || '').indexOf(q) < 0) return false;
+    return true;
+  });
+  if (!list.length) {
+    rows.innerHTML = '<div style="padding:26px;text-align:center;color:#888;font-size:13px">' +
+      (CP.list.length ? '没有匹配的命例' : '还没有命例，点下方「添加」') + '</div>';
+    return;
+  }
+  rows.innerHTML = list.map(function (it, i) {
+    const gi = CP.list.indexOf(it);
+    return '<div class="cp-row' + (gi === CP.sel ? ' on' : '') + '" data-i="' + gi + '">' +
+      '<span>' + esc(it.name) + '</span><span>' + esc(it.gender) + '</span>' +
+      '<span>' + esc(cpFmt(it)) + '</span><span>' + esc(it.note || '无') + '</span></div>';
+  }).join('');
+}
+
+document.getElementById('cp-rows').addEventListener('click', function (ev) {
+  const row = ev.target.closest('.cp-row');
+  if (!row) return;
+  CP.sel = Number(row.dataset.i);
+  cpRender();
+});
+document.getElementById('cp-groups').addEventListener('click', function (ev) {
+  const b = ev.target.closest('button[data-g]');
+  if (!b) return;
+  CP.group = b.dataset.g;
+  cpRenderGroups();
+});
+document.getElementById('cp-q').addEventListener('input', function (ev) {
+  CP.q = ev.target.value; cpRender();
+});
+document.getElementById('cp-clear').addEventListener('click', function () {
+  document.getElementById('cp-q').value = ''; CP.q = ''; cpRender();
+});
+document.getElementById('cp-close').addEventListener('click', cpClose);
+document.getElementById('cp-chart').addEventListener('click', cpClose);
+document.getElementById('cp-me').addEventListener('click', function () {
+  alert('账号与额度：由平台 /api/auth 提供，在 8000 入口可用');
+});
+document.getElementById('cp-add').addEventListener('click', function () {
+  const name = prompt('姓名', '');
+  if (name === null) return;
+  const gender = (prompt('性别（男/女）', '男') || '男').trim() === '女' ? '女' : '男';
+  const date = prompt('公历生日 YYYY-MM-DD', iso(new Date()));
+  if (!date) return;
+  const ti = prompt('时辰序号 0=子 1=丑 … 11=亥', String(NOW_TI));
+  const note = prompt('备注', '无') || '无';
+  CP.list.unshift({
+    id: Date.now(), name: name || '未命名', gender: gender, date: date,
+    timeIndex: Math.max(0, Math.min(11, Number(ti) || 0)), note: note, group: CP.group,
+  });
+  cpSaveLocal(); cpRender();
+});
+document.getElementById('cp-edit').addEventListener('click', function () {
+  if (CP.sel < 0) { alert('先选中一行'); return; }
+  const it = CP.list[CP.sel];
+  const name = prompt('姓名', it.name);
+  if (name === null) return;
+  const note = prompt('备注', it.note || '');
+  it.name = name || it.name;
+  if (note !== null) it.note = note;
+  cpSaveLocal(); cpRender();
+});
+document.getElementById('cp-del').addEventListener('click', async function () {
+  if (CP.sel < 0) { alert('先选中一行'); return; }
+  const it = CP.list[CP.sel];
+  if (!confirm('删除「' + it.name + '」？')) return;
+  if (it.remote) {
+    try {
+      await fetch('/ziwei-api/history/' + it.id, { method: 'DELETE', credentials: 'same-origin' });
+    } catch (e) { /* ignore */ }
+  }
+  CP.list.splice(CP.sel, 1);
+  CP.sel = -1;
+  cpSaveLocal(); cpLoad();
+});
+document.getElementById('cp-cast').addEventListener('click', function () {
+  if (CP.sel < 0) { alert('先选中一行'); return; }
+  const it = CP.list[CP.sel];
+  cpClose();
+  apply({
+    date: it.date, timeIndex: it.timeIndex, gender: it.gender,
+    targetDate: iso(new Date()), scope: 'yearly', targetTimeIndex: -1,
+  });
+});
+document.getElementById('cp-export').addEventListener('click', function () {
+  const blob = new Blob([JSON.stringify(CP.list, null, 1)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'ziwei-cases.json';
+  a.click();
+});
+document.getElementById('cp-import').addEventListener('click', function () {
+  const inp = document.createElement('input');
+  inp.type = 'file'; inp.accept = '.json,application/json';
+  inp.onchange = function () {
+    const f = inp.files && inp.files[0];
+    if (!f) return;
+    const rd = new FileReader();
+    rd.onload = function () {
+      try {
+        const arr = JSON.parse(String(rd.result));
+        if (!Array.isArray(arr)) throw new Error('格式不对');
+        CP.list = arr.concat(CP.list);
+        cpSaveLocal(); cpRender();
+        alert('已导入 ' + arr.length + ' 条');
+      } catch (e) { alert('导入失败：' + e.message); }
+    };
+    rd.readAsText(f);
+  };
+  inp.click();
+});
+
 /* 顶栏与按钮 */
-document.querySelector('header .side').addEventListener('click', function () { openSheet('sheet-case'); });
-document.querySelectorAll('header .side')[1].addEventListener('click', function () { openSheet('sheet-paipan'); });
-document.querySelectorAll('.btnbar .btn')[0].addEventListener('click', function () { openSheet('sheet-paipan'); });
+document.querySelector('header .side').addEventListener('click', cpOpen);
+document.querySelectorAll('header .side')[1].addEventListener('click', function () { openDrawer('right'); });
+document.querySelectorAll('.btnbar .btn')[0].addEventListener('click', function () { openDrawer('left'); });
 document.querySelectorAll('.btnbar .btn')[1].addEventListener('click', function () { openSheet('sheet-paipan'); });
+
+/* 菜单动作 */
+document.querySelectorAll('.ditem').forEach(function (b) {
+  b.addEventListener('click', function () {
+    const act = b.dataset.act;
+    closeAll();
+    const t = iso(new Date());
+    if (act === 'new') { openSheet('sheet-paipan'); return; }
+    if (act === 'year') { apply({ targetDate: t, scope: 'yearly' }); return; }
+    if (act === 'month') { apply({ targetDate: t, scope: 'monthly' }); return; }
+    if (act === 'day') { apply({ targetDate: t, scope: 'daily' }); return; }
+    if (act === 'hour') { apply({ targetDate: t, scope: 'hourly', targetTimeIndex: NOW_TI }); return; }
+    if (act === 'zizhan') {
+      apply({ date: t, timeIndex: NOW_TI, targetDate: t,
+              targetTimeIndex: NOW_TI, scope: 'hourly' });
+      return;
+    }
+    if (act === 'compact') { STATE.compact = !STATE.compact; rerender(); return; }
+    if (act === 'hidebirth') { STATE.hideBirth = !STATE.hideBirth; rerender(); return; }
+    if (act === 'display') { STATE.showTags = !STATE.showTags; rerender(); return; }
+    if (act === 'print') { window.print(); return; }
+    if (act === 'shot') {
+      alert('请用系统截图或长按保存；导出 PNG 在下一批实现（需 canvas 渲染）');
+      return;
+    }
+    if (act === 'ai') { alert('AI 分析需要登录平台账号，在 8000 入口可用'); return; }
+    if (act === 'pattern') { alert('格局分析：判据库开发中'); return; }
+    if (act === 'adjust') { alert('命盘调整：晚子时/闰月/流派开关开发中'); return; }
+    if (act === 'reverse') { alert('四柱反查：开发中'); return; }
+  });
+});
 
 main();
 </script>
