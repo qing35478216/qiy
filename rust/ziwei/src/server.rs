@@ -172,6 +172,13 @@ impl Server {
                 reply(cmd_chart(&body_json()))
             }
             ("GET", "/api/v1/astrolabe") => reply(cmd_chart(&q_value)),
+            ("GET", "/api/v1/chart") => match cmd_chart(&q_value) {
+                Ok(v) => {
+                    let html = crate::render::render_chart_html(&v["chart"]);
+                    (200, "text/html; charset=utf-8", html.into_bytes())
+                }
+                Err(e) => reply(Err(e)),
+            },
             ("POST", "/api/v1/horoscope") => reply(cmd_horoscope(&body_json())),
             ("POST", "/api/v1/timeline") => reply(cmd_timeline(&body_json())),
             ("POST", "/api/v1/text") => reply(cmd_text(&body_json())),

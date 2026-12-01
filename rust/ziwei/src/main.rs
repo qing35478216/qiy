@@ -3,6 +3,7 @@ mod chart;
 mod data_gen;
 mod horoscope;
 mod json;
+mod render;
 mod server;
 mod text;
 mod tst;
