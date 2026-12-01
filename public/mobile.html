@@ -536,7 +536,7 @@ body {
   50% { fill: rgba(208,96,72,.24); }
 }
 .wheel-svg .sector.year { stroke: rgba(201,162,39,.75); stroke-width: 1.4; }
-.wheel-svg .sector.month { fill: rgba(201,162,39,.07); }
+.wheel-svg .sector.month { fill: rgba(92,154,120,.12); stroke: rgba(92,154,120,.55); stroke-width: 1.2; stroke-dasharray: 3 3; }
 .wheel-svg .ring { fill: none; stroke: rgba(201,162,39,.2); stroke-width: 1; }
 .wheel-svg .ring.outer { stroke: rgba(201,162,39,.3); }
 .wheel-svg .ring.inner { stroke: rgba(201,162,39,.36); stroke-dasharray: 2 3; }
@@ -621,6 +621,21 @@ body {
 .w-palace .wc .nm { font-size: 8px; }
 .w-palace .wc .dc { color: var(--violet); }
 .w-palace .wc .yc { color: var(--ke); }
+.w-palace .wc .mc { color: var(--lu); }
+.w-palace .ws b.ml { font-size: 7px; font-weight: 600; padding: 0 2px; margin-left: 2px;
+  border: 1px solid currentColor; border-radius: 3px; opacity: .95; }
+.month-sihua {
+  margin: 6px 16px 0; padding: 5px 10px; border-radius: 8px;
+  border: 1px solid var(--card-line); background: rgba(0,0,0,.18);
+  font-size: 10.5px; color: var(--muted); text-align: center; letter-spacing: .3px;
+}
+.month-sihua b { font-weight: 600; margin-left: 6px; }
+.month-sihua b:first-of-type { margin-left: 8px; }
+.month-sihua .lu { color: var(--lu); }
+.month-sihua .quan { color: var(--quan); }
+.month-sihua .ke { color: var(--ke); }
+.month-sihua .ji { color: var(--ji); }
+.month-sihua[hidden] { display: none; }
 .w-palace .we { font-family: var(--serif); font-size: 8px; color: var(--faint); letter-spacing: 2px; }
 
 /* 结果页运限条 */
@@ -933,6 +948,7 @@ body {
       </div>
       <div class="res-info" id="res-info"></div>
       <div class="mini-board" id="mini-board"></div>
+      <div class="month-sihua" id="month-sihua" hidden></div>
       <div class="tl" id="tl-wrap">
         <div class="tl-row"><div class="tl-label">大限</div><div class="tl-cells" id="tl-decadal"></div></div>
         <div class="tl-row"><div class="tl-label">流年</div><div class="tl-cells" id="tl-year"></div></div>
@@ -1276,6 +1292,13 @@ function renderMiniBoard() {
   const yearNames = h?.yearly?.palaceNames;
   const decList = state.timeline?.decadals || [];
   const yearList = decList[state.decadalIdx]?.years || [];
+  // 流月十二宫：以流月命宫为起点顺时针排
+  const PALACE_NAMES = ['命宫','父母','福德','田宅','官禄','仆役','迁移','疾厄','财帛','子女','夫妻','兄弟'];
+  const mi = state.monthInfo;
+  const monthNames = mi ? c.palaces.map((p) => PALACE_NAMES[(p.index - mi.index + 12) % 12]) : null;
+  const monthMut = (mi?.mutagen || []).filter(Boolean);
+  const MUT_KIND = ['lu', 'quan', 'ke', 'ji'];
+  const MUT_CN = ['禄', '权', '科', '忌'];
 
   const periodLabel = (palace) => {
     if (state.viewMode === 'decadal') {
@@ -1336,15 +1359,19 @@ function renderMiniBoard() {
 
     const starLine = (s) => {
       const cls = { 禄: 'lu', 权: 'quan', 科: 'ke', 忌: 'ji' }[s.mutagen] || '';
-      return `<div class="ws">${esc(s.name)}${s.brightness ? `<i>${esc(s.brightness)}</i>` : ''}${s.mutagen ? `<b class="${cls}">${s.mutagen}</b>` : ''}</div>`;
+      // 流月四化：这四颗星按流月天干再化一次，用描边标签区分生年四化
+      const mIdx = monthMut.indexOf(s.name);
+      const mTag = mIdx >= 0 ? `<b class="ml ${MUT_KIND[mIdx]}">月${MUT_CN[mIdx]}</b>` : '';
+      return `<div class="ws">${esc(s.name)}${s.brightness ? `<i>${esc(s.brightness)}</i>` : ''}${s.mutagen ? `<b class="${cls}">${s.mutagen}</b>` : ''}${mTag}</div>`;
     };
 
     const z = p.isSoulPalace ? 22 : (pi % 3 === 0 ? 12 : pi % 3 === 1 ? 6 : 2);
     return `<div class="w-palace" data-i="${p.index}" style="left:${left};top:${top};--z:${z}px;animation-delay:${(pi * 45)}ms">
       <div class="wh">${esc(p.name)}<span class="wg">${esc(p.heavenlyStem)}${esc(p.earthlyBranch)}</span></div>
-      ${(decNames?.[p.index] || yearNames?.[p.index] || periodLabel(p)) ? `<div class="wc">
+      ${(decNames?.[p.index] || yearNames?.[p.index] || monthNames?.[p.index] || periodLabel(p)) ? `<div class="wc">
         ${decNames?.[p.index] ? `<span class="nm dc">限·${esc(decNames[p.index])}</span>` : ''}
         ${yearNames?.[p.index] ? `<span class="nm yc">年·${esc(yearNames[p.index])}</span>` : ''}
+        ${monthNames?.[p.index] ? `<span class="nm mc">月·${esc(monthNames[p.index])}</span>` : ''}
         ${periodLabel(p) ? `<span>${esc(periodLabel(p))}</span>` : ''}
       </div>` : ''}
       ${majors.length ? majors.map((s) => starLine(s)).join('') : '<div class="we">空宫</div>'}
@@ -1384,6 +1411,18 @@ function renderMiniBoard() {
   $('mini-board').querySelectorAll('.sector').forEach((el) => {
     el.addEventListener('click', () => selectPalace(Number(el.dataset.i)));
   });
+
+  // 盘下一行：流月四化（辅星四化不会画在盘上，这里保证四颗都能看到）
+  const shEl = $('month-sihua');
+  if (shEl) {
+    if (mi && monthMut.length) {
+      shEl.hidden = false;
+      shEl.innerHTML = `流月 ${esc(mi.ganZhi)}`
+        + monthMut.map((n, i) => `<b class="${MUT_KIND[i]}">${esc(n)}${MUT_CN[i]}</b>`).join('');
+    } else {
+      shEl.hidden = true;
+    }
+  }
 }
 
 /* ── 运限 ── */
@@ -1427,6 +1466,8 @@ async function initTimeline(yearNow) {
   syncMonthInfo();
   renderTimeline();
   loadHoroscope(state.year);
+  // 首屏就把运限条露全，别让流月压在导航栏下面
+  ensureTimelineVisible(false);
   // 空闲时把下个大限也取回来，翻页不用等
   setTimeout(() => prefetchDecadal(state.decadalIdx + 1), 600);
 }
@@ -1475,14 +1516,14 @@ function renderTimeline() {
 }
 
 /** 点完流年，把整条运限滚到导航栏上方，别让流月被挡住 */
-function ensureTimelineVisible() {
+function ensureTimelineVisible(smooth = true) {
   const el = $('tl-wrap');
   const tab = document.querySelector('.tabbar');
   const app = document.querySelector('.app');
   if (!el || !tab || !app) return;
   // 导航栏是浮在滚动容器上的，layout 上看不出遮挡，要按实际位置算
   const overlap = el.getBoundingClientRect().bottom - (tab.getBoundingClientRect().top - 6);
-  if (overlap > 0) app.scrollBy({ top: overlap, behavior: 'smooth' });
+  if (overlap > 0) app.scrollBy({ top: overlap, behavior: smooth ? 'smooth' : 'auto' });
 }
 
 /** 横向滚动的行把选中项滚到中间（平滑） */
