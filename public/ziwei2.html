@@ -61,10 +61,10 @@
 
   /* 星曜竖列 */
   .stars{display:flex;gap:0;align-items:flex-start;flex-wrap:nowrap;overflow:hidden}
-  .s{display:flex;flex-direction:column;align-items:center;width:1.08em;
-    font-size:14px;line-height:1.06;flex:0 0 auto;font-weight:500;padding:0 1px}
+  .s{display:flex;flex-direction:column;align-items:center;width:1.05em;
+    font-size:12.5px;line-height:1.05;flex:0 0 auto;font-weight:500;padding:0}
   .s i{font-style:normal;display:block}
-  .s em{font-style:normal;display:block;font-size:11px;font-weight:400;color:#c9c9c9;margin-top:1px}
+  .s em{font-style:normal;display:block;font-size:9.5px;font-weight:400;color:#c9c9c9;margin-top:0}
   .m{color:var(--star-main)}
   .a{color:var(--star-gold)}
   .s-sha{color:var(--star-white)}
@@ -103,31 +103,31 @@
 
   /* 中央信息块 */
   .center{grid-column:2/4;grid-row:2/4;position:relative;min-width:0;overflow:hidden;
-    padding:8px 9px;display:flex;flex-direction:column;justify-content:center;
-    gap:1px;font-size:11.5px;line-height:1.45;background:var(--dark)}
+    padding:6px 7px;display:flex;flex-direction:column;justify-content:center;
+    gap:0;font-size:10px;line-height:1.3;background:var(--dark)}
   .center>*{position:relative;z-index:2;flex:0 0 auto}
   .cdash{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:1}
-  .logo{font-size:21px;font-weight:500;text-align:center;letter-spacing:3px;line-height:1.15}
+  .logo{font-size:18px;font-weight:500;text-align:center;letter-spacing:2px;line-height:1.1;margin-bottom:2px}
   .logo small{font-size:8.5px;color:#a8b8c8;letter-spacing:0;vertical-align:top;
     display:inline-block;line-height:1.25;margin-left:3px;text-align:left;font-weight:400}
-  .crow{display:flex;justify-content:space-between;gap:4px;white-space:nowrap;font-size:11.5px}
+  .crow{display:flex;justify-content:space-between;gap:4px;white-space:nowrap;font-size:10px}
   .crow.one{font-size:11px}
-  .ctitle{display:flex;gap:10px;font-size:9.5px;color:#b8b8b8;margin-top:2px}
+  .ctitle{display:flex;gap:10px;font-size:8.5px;color:#b8b8b8;margin-top:1px}
   .ctitle span{flex:1}
   .pz2{display:flex;gap:8px;margin-top:1px}
-  .pz2 .col{display:flex;gap:1px;font-size:13px;font-weight:500;line-height:1.15}
+  .pz2 .col{display:flex;gap:1px;font-size:11.5px;font-weight:500;line-height:1.1}
   .pz2 .col span{width:1em;text-align:center}
   .w-wood{color:var(--g-wood)} .w-fire{color:var(--g-fire)} .w-earth{color:var(--g-earth)}
   .w-metal{color:var(--g-metal)} .w-water{color:var(--g-water)}
-  .qiyun{font-size:10.5px;color:#e2e2e2;margin-top:2px}
+  .qiyun{font-size:9px;color:#e2e2e2;margin-top:1px}
   .yunrow{display:flex;gap:0;margin-top:2px;justify-content:space-between}
-  .yunrow .y{flex:1;text-align:center;font-size:10px;line-height:1.25;color:#ddd}
-  .yunrow .y b{font-weight:500;font-size:11px;display:block;line-height:1.15}
-  .yunrow .y i{font-style:normal;font-size:7px;color:#bbb;line-height:1.15}
-  .cbtns{display:flex;gap:2px;margin-top:6px}
-  .cbtns span{flex:1;text-align:center;background:#9a9a9a;color:#fff;font-size:11px;
-    padding:3px 0;border-radius:2px}
-  .legend{font-size:10.5px;color:#ddd;margin-top:5px;white-space:nowrap}
+  .yunrow .y{flex:1;text-align:center;font-size:8.5px;line-height:1.15;color:#ddd}
+  .yunrow .y b{font-weight:500;font-size:10px;display:block;line-height:1.1}
+  .yunrow .y i{font-style:normal;font-size:6px;color:#bbb;line-height:1.1}
+  .cbtns{display:flex;gap:2px;margin-top:3px}
+  .cbtns span{flex:1;text-align:center;background:#9a9a9a;color:#fff;font-size:9.5px;
+    padding:2px 0;border-radius:2px}
+  .legend{font-size:9px;color:#ddd;margin-top:2px;white-space:nowrap}
   .legend b{font-weight:400}
   .c-l{color:#3fbf4f} .c-q{color:#d76fd8} .c-k{color:#3fbfc8} .c-j{color:#e0703a}
   .tline{font-size:9px;color:#a8d8b8;white-space:nowrap}
@@ -233,6 +233,12 @@
   .sheet h3 button{background:none;border:0;color:#9a9a9a;font-size:14px;font-family:inherit}
   .sheet label{display:flex;align-items:center;justify-content:space-between;gap:10px;
     padding:9px 0;font-size:14px;color:#d6d6d6;border-bottom:1px solid #444}
+  .sheet input[type=checkbox]{width:44px;height:24px;appearance:none;background:#555;
+    border-radius:12px;position:relative;outline:none;cursor:pointer;transition:background .15s}
+  .sheet input[type=checkbox]:checked{background:#4a63c8}
+  .sheet input[type=checkbox]::after{content:"";position:absolute;top:2px;left:2px;width:20px;
+    height:20px;border-radius:50%;background:#fff;transition:transform .15s}
+  .sheet input[type=checkbox]:checked::after{transform:translateX(20px)}
   .sheet input[type=date],.sheet select{background:#2a2a2a;border:1px solid #5a5a5a;
     color:#ececec;border-radius:5px;padding:6px 8px;font-size:14px;font-family:inherit}
   .seg2{display:flex;border:1px solid #5a5a5a;border-radius:5px;overflow:hidden}
@@ -371,6 +377,15 @@
     <h3>命例<button data-close="1">关闭</button></h3>
     <div id="case-list" class="empty">加载中…</div>
   </section>
+  <section class="sheet" id="sheet-display">
+    <h3>显示模式<button data-close="1">关闭</button></h3>
+    <label>四化标记（星名底色）<input type="checkbox" id="d-hua"></label>
+    <label>庙旺（庙/旺/得/利/平/不/陷）<input type="checkbox" id="d-miao"></label>
+    <label>神煞（博士 / 将前 / 岁前）<input type="checkbox" id="d-shensha"></label>
+    <label>限流标签（年X / 大X / 本命）<input type="checkbox" id="d-tags"></label>
+    <label>流年小限岁数行<input type="checkbox" id="d-ages"></label>
+  </section>
+
   <section class="sheet" id="sheet-palace">
     <h3><span id="palace-title">宫位</span><button data-close="1">关闭</button></h3>
     <div id="palace-body"></div>
@@ -429,7 +444,7 @@ function starHTML(name, kind, brightness, mutagen) {
   const mu = (STATE.mark && STATE.mark[name]) || null;
   let h = '<div class="s ' + cls + (mu ? ' hl hl-' + HUA_CLS[mu] : '') + '">';
   for (const ch of [...String(name || '')].slice(0, 3)) h += '<i>' + esc(ch) + '</i>';
-  if (brightness && !STATE.compact && !STATE.fly) h += '<em>' + esc(brightness) + '</em>';
+  if (brightness && !STATE.compact && !STATE.fly && STATE.showMiao) h += '<em>' + esc(brightness) + '</em>';
   if (STATE.compact && mutagen) {
     h += '<span class="mq mq-' + (HUA_CLS[mutagen] || 'l') + '">' + esc(mutagen) + '</span>';
   }
@@ -512,6 +527,7 @@ function computeTargetLine(chart, horo) {
 
 function buildMark(chart) {
   const m = {};
+  if (!STATE.fly && !STATE.showHua) return m;
   if (STATE.focus != null) {
     const src = chart.palaces.find(function (x) { return x.index === STATE.focus; });
     if (src) {
@@ -691,7 +707,7 @@ function cellHTML(p, horo) {
   const dxr = p.decadal ? p.decadal.range[0] + '~' + p.decadal.range[1] : '';
 
   let ss = '';
-  if (!STATE.compact && !STATE.fly) {
+  if (!STATE.compact && !STATE.fly && STATE.showShensha) {
     [p.boshi12, p.jiangqian12, p.suiqian12].forEach(function (x) {
       if (x) ss += '<span>' + esc(x) + '</span>';
     });
@@ -727,7 +743,7 @@ function cellHTML(p, horo) {
     tline + side +
     '<div class="mid">' +
       (STATE.fly ? '<div class="flyyear">' + (birthYearOf(chart) + first - 1) + '年' + first + '岁</div>' : '') +
-      (STATE.compact || STATE.fly ? '' :
+      (STATE.compact || STATE.fly || !STATE.showAges ? '' :
         '<div class="ages">流年: ' + ln + '</div>' +
         '<div class="ages">小限: ' + xl + '</div>') +
       '<div class="dxbig">' + dxr + '</div>' +
@@ -974,7 +990,8 @@ const SI_HUA = {
 const HUA4 = ['禄','权','科','忌'];
 const MN2 = {'正':1,'二':2,'三':3,'四':4,'五':5,'六':6,'七':7,'八':8,'九':9,
              '十':10,'冬':11,'腊':12};
-const STATE = { chart: null, horo: null, cases: [], compact: false, hideBirth: false, showTags: false, fly: false, flyMap: {} };
+const STATE = { chart: null, horo: null, cases: [], compact: false, hideBirth: false, showTags: false, fly: false, flyMap: {},
+  showHua: true, showMiao: true, showShensha: true, showAges: true };
 
 function openDrawer(side) {
   closeAll();
@@ -1453,6 +1470,22 @@ document.getElementById('cp-import').addEventListener('click', function () {
   inp.click();
 });
 
+/* 显示模式面板 */
+function syncDisplay() {
+  document.getElementById('d-hua').checked = STATE.showHua;
+  document.getElementById('d-miao').checked = STATE.showMiao;
+  document.getElementById('d-shensha').checked = STATE.showShensha;
+  document.getElementById('d-tags').checked = STATE.showTags;
+  document.getElementById('d-ages').checked = STATE.showAges;
+}
+[['d-hua', 'showHua'], ['d-miao', 'showMiao'], ['d-shensha', 'showShensha'],
+ ['d-tags', 'showTags'], ['d-ages', 'showAges']].forEach(function (kv) {
+  document.getElementById(kv[0]).addEventListener('change', function (ev) {
+    STATE[kv[1]] = ev.target.checked;
+    rerender();
+  });
+});
+
 /* 三段切换：飞星 · 三合 · 四化 */
 document.querySelectorAll('.seg span').forEach(function (el, i) {
   el.addEventListener('click', function () {
@@ -1488,7 +1521,7 @@ document.querySelectorAll('.ditem').forEach(function (b) {
     }
     if (act === 'compact') { STATE.compact = !STATE.compact; rerender(); return; }
     if (act === 'hidebirth') { STATE.hideBirth = !STATE.hideBirth; rerender(); return; }
-    if (act === 'display') { STATE.showTags = !STATE.showTags; rerender(); return; }
+    if (act === 'display') { openSheet('sheet-display'); syncDisplay(); return; }
     if (act === 'print') { window.print(); return; }
     if (act === 'shot') {
       alert('请用系统截图或长按保存；导出 PNG 在下一批实现（需 canvas 渲染）');
