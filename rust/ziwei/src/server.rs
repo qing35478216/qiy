@@ -4,7 +4,7 @@
 
 use crate::chart::{self, Gender};
 use crate::json as jmod;
-use crate::{cmd_chart, cmd_horoscope, cmd_panel, cmd_qiyun, cmd_text, cmd_timeline, today};
+use crate::{cmd_chart, cmd_horoscope, cmd_lunar2solar, cmd_panel, cmd_qiyun, cmd_text, cmd_timeline, today};
 use serde_json::{json, Map, Value};
 use std::io::{BufRead, BufReader, Read, Write};
 use std::net::{TcpListener, TcpStream};
@@ -185,6 +185,7 @@ impl Server {
             },
             ("POST", "/api/v1/horoscope") => reply(cmd_horoscope(&body_json())),
             ("POST", "/api/v1/qiyun") => reply(cmd_qiyun(&body_json())),
+            ("POST", "/api/v1/lunar2solar") => reply(cmd_lunar2solar(&body_json())),
             // 一次往返把本命盘与运限都给前端：省掉两次请求与重复的排盘计算。
             ("POST", "/api/v1/view") => {
                 let p = body_json();

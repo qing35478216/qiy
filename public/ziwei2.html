@@ -267,6 +267,9 @@
   .seg2 button{background:transparent;border:0;color:#cfcfcf;font-size:14px;
     padding:7px 18px;font-family:inherit}
   .seg2 button.on{background:#4a63c8;color:#fff}
+  .l3{display:flex;gap:5px}
+  .l3 input{width:52px;background:#2a2a2a;border:1px solid #5a5a5a;color:#ececec;
+    border-radius:5px;padding:6px 4px;font-size:14px;text-align:center;font-family:inherit}
   .row2{display:flex;gap:10px;margin-top:14px}
   .row2 button{flex:1;padding:11px 0;border-radius:6px;border:1px solid #5f5f5f;
     background:#454545;color:#e6e6e6;font-size:15px;font-family:inherit}
@@ -388,7 +391,14 @@
 
   <section class="sheet" id="sheet-paipan">
     <h3>排盘<button data-close="1">关闭</button></h3>
-    <label>公历生日<input type="date" id="in-date"></label>
+    <label>历法<span class="seg2" id="in-cal">
+      <button data-c="solar" class="on">公历</button><button data-c="lunar">农历</button></span></label>
+    <label id="row-solar">公历生日<input type="date" id="in-date"></label>
+    <label id="row-lunar" style="display:none">农历
+      <span class="l3"><input id="in-ly" placeholder="年" inputmode="numeric">
+      <input id="in-lm" placeholder="月" inputmode="numeric">
+      <input id="in-ld" placeholder="日" inputmode="numeric"></span></label>
+    <label id="row-leap" style="display:none">闰月<input type="checkbox" id="in-leap"></label>
     <label>时辰<select id="in-hour"></select></label>
     <label>性别<span class="seg2" id="in-gender">
       <button data-g="男">男</button><button data-g="女">女</button></span></label>
@@ -1136,11 +1146,49 @@ document.querySelectorAll('[data-close]').forEach(function (b) {
       b.classList.add('on');
     });
   });
-  document.getElementById('btn-cast').addEventListener('click', function () {
+  let cal = 'solar';
+  document.querySelectorAll('#in-cal button').forEach(function (b) {
+    b.addEventListener('click', function () {
+      cal = b.dataset.c;
+      document.querySelectorAll('#in-cal button').forEach(function (x) {
+        x.classList.toggle('on', x === b);
+      });
+      document.getElementById('row-solar').style.display = cal === 'solar' ? '' : 'none';
+      document.getElementById('row-lunar').style.display = cal === 'lunar' ? '' : 'none';
+      document.getElementById('row-leap').style.display = cal === 'lunar' ? '' : 'none';
+    });
+  });
+
+  document.getElementById('btn-cast').addEventListener('click', async function () {
     const g = document.querySelector('#in-gender button.on');
+    const gender = g ? g.dataset.g : '男';
+    const ti = Number(hEl.value);
+    if (cal === 'lunar') {
+      const ly = Number(document.getElementById('in-ly').value);
+      const lm = Number(document.getElementById('in-lm').value);
+      const ldd = Number(document.getElementById('in-ld').value);
+      const leap = document.getElementById('in-leap').checked;
+      if (!ly || !lm || !ldd) { alert('请填农历年月日'); return; }
+      try {
+        const r = await fetch(API + '/lunar2solar', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ lunarDate: { year: ly, month: lm, day: ldd, isLeap: leap } }),
+        });
+        const j = await r.json();
+        if (!j.ok) throw new Error(j.message || '农历日期不存在');
+        const sd = j.data.solarDate;
+        document.getElementById('in-date').value = sd;
+        closeSheets();
+        apply({ date: sd, timeIndex: ti, gender: gender,
+                targetDate: iso(new Date()), scope: 'yearly', targetTimeIndex: -1 });
+      } catch (e) {
+        alert('转换失败：' + e.message);
+      }
+      return;
+    }
     if (!dEl.value) { alert('请选择公历生日'); return; }
     closeSheets();
-    apply({ date: dEl.value, timeIndex: Number(hEl.value), gender: g ? g.dataset.g : '男',
+    apply({ date: dEl.value, timeIndex: ti, gender: gender,
             targetDate: iso(new Date()), scope: 'yearly', targetTimeIndex: -1 });
   });
   document.getElementById('btn-save').addEventListener('click', saveCase);

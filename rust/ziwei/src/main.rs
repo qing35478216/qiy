@@ -356,6 +356,23 @@ pub(crate) fn cmd_panel(params: &Value) -> Result<Value, String> {
 }
 
 
+
+/// 农历转公历（供前端农历输入使用）
+pub(crate) fn cmd_lunar2solar(params: &Value) -> Result<Value, String> {
+    let ld = params.get("lunarDate").ok_or("缺少 lunarDate")?;
+    let y = ld.get("year").and_then(|x| x.as_i64()).ok_or("缺少 year")? as i32;
+    let m = ld.get("month").and_then(|x| x.as_i64()).ok_or("缺少 month")? as u8;
+    let d = ld.get("day").and_then(|x| x.as_i64()).ok_or("缺少 day")? as u8;
+    let leap = ld.get("isLeap").and_then(|x| x.as_bool()).unwrap_or(false);
+    match calendar::lunar_to_solar(y, m, d, leap) {
+        Some(s) => Ok(json!({
+            "ok": true,
+            "data": { "solarDate": format!("{:04}-{:02}-{:02}", s.y, s.m, s.d) }
+        })),
+        None => Err("农历日期不存在（闰月可能不匹配）".into()),
+    }
+}
+
 /// 八字起运：出生时刻到最近「节」的时距，3 天折 1 年、1 天折 4 月
 pub(crate) fn cmd_qiyun(params: &Value) -> Result<Value, String> {
     let chart = cmd_chart(params)?;
@@ -565,6 +582,7 @@ fn main() {
             "text" => cmd_text(params),
             "panel" => cmd_panel(params),
             "qiyun" => cmd_qiyun(params),
+            "lunar2solar" => cmd_lunar2solar(params),
             other => Err(format!("unknown command: {other}")),
         }
     };
