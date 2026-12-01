@@ -4,7 +4,7 @@
 
 use crate::chart::{self, Gender};
 use crate::json as jmod;
-use crate::{cmd_chart, cmd_horoscope, cmd_panel, cmd_text, cmd_timeline, today};
+use crate::{cmd_chart, cmd_horoscope, cmd_panel, cmd_qiyun, cmd_text, cmd_timeline, today};
 use serde_json::{json, Map, Value};
 use std::io::{BufRead, BufReader, Read, Write};
 use std::net::{TcpListener, TcpStream};
@@ -184,6 +184,7 @@ impl Server {
                 Err(e) => reply(Err(e)),
             },
             ("POST", "/api/v1/horoscope") => reply(cmd_horoscope(&body_json())),
+            ("POST", "/api/v1/qiyun") => reply(cmd_qiyun(&body_json())),
             // 一次往返把本命盘与运限都给前端：省掉两次请求与重复的排盘计算。
             ("POST", "/api/v1/view") => {
                 let p = body_json();
@@ -208,7 +209,8 @@ impl Server {
                 .ok()
                 .and_then(|h| h.get("horoscope").cloned())
                 .unwrap_or(Value::Null);
-                reply(Ok(json!({ "ok": true, "chart": chart, "horoscope": horo })))
+                let qy = cmd_qiyun(&p).ok().and_then(|v| v.get("data").cloned());
+                reply(Ok(json!({ "ok": true, "chart": chart, "horoscope": horo, "qiyun": qy })))
             }
             ("POST", "/api/v1/timeline") => reply(cmd_timeline(&body_json())),
             ("POST", "/api/v1/text") => reply(cmd_text(&body_json())),

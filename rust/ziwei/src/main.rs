@@ -11,7 +11,7 @@ mod text;
 mod tst;
 mod timeline;
 
-use calendar::{Divide, Solar};
+use calendar::{jie_minute, Divide, Solar};
 use chart::{AgeDivide, Alg, Config, DayDivide, Gender, School};
 use serde_json::{json, Map, Value};
 use std::io::Read;
@@ -355,6 +355,66 @@ pub(crate) fn cmd_panel(params: &Value) -> Result<Value, String> {
     }))
 }
 
+
+/// 八字起运：出生时刻到最近「节」的时距，3 天折 1 年、1 天折 4 月
+pub(crate) fn cmd_qiyun(params: &Value) -> Result<Value, String> {
+    let chart = cmd_chart(params)?;
+    let input = chart.get("meta").and_then(|m| m.get("input")).ok_or("缺少 meta")?;
+    let date_str = input.get("effectiveDate").and_then(|x| x.as_str()).ok_or("缺少日期")?;
+    let ti = input.get("effectiveTimeIndex").and_then(|x| x.as_i64()).unwrap_or(0) as u8;
+    let gender = input.get("gender").and_then(|x| x.as_str()).unwrap_or("男");
+    let cd = chart.get("chart").and_then(|c| c.get("chineseDate"))
+        .and_then(|x| x.as_str()).unwrap_or("");
+    let year_gan = cd.split(' ').next().and_then(|g| g.chars().next()).unwrap_or('甲');
+    let yang = matches!(year_gan, '甲' | '丙' | '戊' | '庚' | '壬');
+    let male = gender == "男";
+    let forward = (yang && male) || (!yang && !male);
+
+    let mut it = date_str.split('-');
+    let y: i32 = it.next().unwrap_or("2000").parse().unwrap_or(2000);
+    let m: u8 = it.next().unwrap_or("1").parse().unwrap_or(1);
+    let d: u8 = it.next().unwrap_or("1").parse().unwrap_or(1);
+    let birth_min = Solar::new(y, m, d).minute(calendar::time_hour(ti), 0);
+
+    let mut gz_year = y;
+    if let Some(lc) = jie_minute(y, 0) {
+        if birth_min < lc {
+            gz_year = y - 1;
+        }
+    }
+    let mut jies: Vec<i64> = Vec::new();
+    for yy in (gz_year - 2)..=(gz_year + 2) {
+        for i in 0..12 {
+            if let Some(t) = jie_minute(yy, i) {
+                jies.push(t);
+            }
+        }
+    }
+    jies.sort();
+    let target = if forward {
+        jies.iter().find(|t| **t > birth_min).copied()
+    } else {
+        jies.iter().rev().find(|t| **t < birth_min).copied()
+    }
+    .ok_or("附近找不到节气")?;
+
+    let days = (target - birth_min).abs() as f64 / 1440.0;
+    let years = (days / 3.0).floor() as i64;
+    let rem = days - (years as f64) * 3.0;
+    let months = (rem * 4.0).floor() as i64;
+    let rem2 = rem - (months as f64) / 4.0;
+    let dd = (rem2 * 120.0).floor() as i64;
+
+    Ok(json!({
+        "ok": true,
+        "data": {
+            "years": years, "months": months, "days": dd,
+            "forward": forward, "totalDays": days,
+            "label": format!("出生后 {} 年 {} 月 {} 天 八字起运", years, months, dd),
+        }
+    }))
+}
+
 fn cmd_chart(params: &Value) -> Result<Value, String> {
     let b = build(params)?;
     let body = json::chart_json(&b.chart, &b.chart.solar_text);
@@ -504,6 +564,7 @@ fn main() {
             "timeline" => cmd_timeline(params),
             "text" => cmd_text(params),
             "panel" => cmd_panel(params),
+            "qiyun" => cmd_qiyun(params),
             other => Err(format!("unknown command: {other}")),
         }
     };

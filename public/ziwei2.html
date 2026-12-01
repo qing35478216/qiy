@@ -555,6 +555,7 @@ async function refresh() {
     if (my !== REQ_TOKEN) return;
     chart = d.chart;
     horo = d.horoscope || null;
+    STATE.qiyun = d.qiyun || null;
   } catch (e) {
     document.getElementById('grid').innerHTML =
       '<div class="err">排盘失败：' + esc(e.message) + '</div>';
@@ -944,7 +945,8 @@ function centerHTML(c) {
       '<div class="col">' + gzHTML(ganRow) + '</div></div>' +
     '<div class="pz2"><div class="col">' + gzHTML(zhiRow) + '</div>' +
       '<div class="col">' + gzHTML(zhiRow) + '</div></div>' +
-    '<div class="qiyun">出生后 ' + Math.max(first - 1, 1) + ' 年 八字起运</div>' +
+    '<div class="qiyun">' + (STATE.qiyun && STATE.qiyun.label
+      ? esc(STATE.qiyun.label) : ('出生后 ' + Math.max(first - 1, 1) + ' 年 八字起运')) + '</div>' +
     yun +
     '<div class="cbtns"><span>日↑</span><span>日↓</span><span>天盘▽</span>' +
       '<span>时↑</span><span>时↓</span></div>' +
@@ -1055,6 +1057,7 @@ const MN2 = {'正':1,'二':2,'三':3,'四':4,'五':5,'六':6,'七':7,'八':8,'�
              '十':10,'冬':11,'腊':12};
 const STATE = { chart: null, horo: null, cases: [], compact: false, hideBirth: false, showTags: false, fly: false, flyMap: {},
   showHua: true, showMiao: true, showShensha: true, showAges: true,
+  qiyun: null,
   cfg: (function () {
     try {
       return Object.assign({ dayDivide: 'forward', fixLeap: true,
