@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "private": false,
   "type": "module",
-  "description": "紫微斗数排盘 HTTP 接口与看盘页面，内核 iztro",
+  "description": "紫微斗数排盘服务：Rust 内核 + iztro 参考实现，HTTP 接口与看盘页面",
   "main": "server.js",
   "author": "qiy",
   "scripts": {
@@ -11,7 +11,12 @@
     "dev": "node --watch server.js",
     "test": "node scripts/selftest.mjs",
     "test:ui": "node scripts/ui-check.mjs",
-    "test:text": "node scripts/text-test.mjs"
+    "test:text": "node scripts/text-test.mjs",
+    "gen:data": "node scripts/gen-rust-data.mjs",
+    "build:rust": "cd rust/ziwei && cargo build --release --offline && mkdir -p ../../bin && cp target/release/ziwei ../../bin/ziwei",
+    "start:rust": "bin/ziwei serve",
+    "test:diff": "node scripts/diff-rust.mjs 200",
+    "test:diff:full": "node scripts/diff-rust.mjs 800"
   },
   "engines": {
     "node": ">=18"

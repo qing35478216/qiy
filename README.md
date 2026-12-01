@@ -2,7 +2,25 @@
 
 > **qiy** · 本地跑的开源排盘服务，接口 + 看盘页面
 
-本地跑的紫微斗数排盘服务，内核是开源的 [iztro](https://github.com/SylarLong/iztro)（MIT，TypeScript 排盘库），外面套了一层 HTTP 接口，返回标准 JSON，也能直接出命盘 HTML。
+本地跑的紫微斗数排盘服务。内核有**两套实现**，输出逐字段一致：
+
+| 实现 | 位置 | 说明 |
+|---|---|---|
+| Rust（生产） | `rust/ziwei/` | 自研内核，零第三方运行时依赖，单文件二进制 |
+| Node（参考） | `src/` | 基于 [iztro](https://github.com/SylarLong/iztro)（MIT），作为对拍基准 |
+
+Rust 版把 iztro 的安星规则逐条复刻，日历/节气/词表由 `scripts/gen-rust-data.mjs` 从
+lunar-typescript 直接导出，所以两边的农历、干支、四化不会各算各的。
+`scripts/diff-rust.mjs` 会对随机生辰做全量对拍（盘面 / 运限 / 时间轴 / 文本，含真太阳时）。
+
+热请求实测（同一台机器，冷生辰、串行、各 40 次取均值）：
+
+| 接口 | iztro（Node） | Rust | 提速 |
+|---|---|---|---|
+| `/astrolabe` | 26.8 ms | 0.35 ms | ~77× |
+| `/timeline` | 52.8 ms | 0.34 ms | ~155× |
+| `/text` | 67.1 ms | 0.34 ms | ~197× |
+
 
 ```
 POST /api/v1/astrolabe   →  完整命盘 JSON

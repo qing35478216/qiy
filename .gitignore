@@ -5,3 +5,9 @@ npm-debug.log*
 .env
 .env.local
 coverage/
+
+# Rust 构建产物（源码在 rust/ziwei，npm run build:rust 重新生成）
+rust/ziwei/target/
+bin/
+rust/time-rs/target/
+rust/time-rs/*.node
