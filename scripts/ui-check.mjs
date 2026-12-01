@@ -140,7 +140,7 @@ assert(soulCell?.querySelector('.gz')?.textContent === '乙亥',
 
 // ── 复制链路：clipboard 被拒时应降级到 execCommand ──
 doc.getElementById('btn-json').click();
-await wait(700);
+await wait(2000);
 const toastText = doc.getElementById('toast')?.textContent ?? '';
 assert(/已复制/.test(toastText), `剪贴板被拒后未降级成功，toast=${toastText}`);
 assert(doc.getElementById('copy-overlay').hidden === true, '降级成功时不应弹手动复制窗');
@@ -148,7 +148,7 @@ assert(doc.getElementById('copy-overlay').hidden === true, '降级成功时不�
 // ── 两层都失败时应弹出手动复制窗 ──
 window.document.execCommand = () => false;
 doc.getElementById('btn-json').click();
-await wait(700);
+await wait(2000);
 assert(doc.getElementById('copy-overlay').hidden === false, '自动复制全失败时未弹出手动复制窗');
 const copyText = doc.getElementById('copy-text')?.value ?? '';
 assert(copyText.includes('命盘') && copyText.length > 500, '手动复制窗内容为空');

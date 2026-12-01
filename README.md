@@ -82,6 +82,23 @@ GET  /api/v1/chart       →  一张排好的命盘（浏览器直接看）
 - 排盘历史存在 Qiythink 项目的 `ziwei_records` 表，按 `user_id` 归属，接口为 `/ziwei-api/history`。
 - 页面底部的「我的」：未登录时可在登录/注册之间切换（注册带邀请码选填），登录后显示 AI 积分额度、每日免费次数、历史排盘列表，点条目可重新排盘，可单条删除。
 
+
+## 开机自启（macOS）
+
+服务已装成 LaunchAgent：登录后自动启动，崩溃自动拉起，关掉终端也不影响。
+
+- 配置：`~/Library/LaunchAgents/com.qiy.paipan.plist`
+- 启动脚本：`launch.sh` —— 自己探测 node 路径（先找 homebrew / /usr/local，再退到 WorkBuddy 托管的版本），避免托管 node 升级后写死的路径失效
+- 日志：`logs/launchd.out.log`
+
+```bash
+launchctl list | grep paipan                        # 看是否在跑
+launchctl kickstart -k gui/$(id -u)/com.qiy.paipan  # 重启（改完 src/ 代码用这个）
+launchctl bootout gui/$(id -u)/com.qiy.paipan       # 停止
+```
+
+改完 `src/` 下的代码必须重启才生效（服务不是 watch 模式）；只改 `public/` 静态文件则刷新页面即可。
+
 ## 快速开始
 
 ```bash

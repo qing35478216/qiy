@@ -302,10 +302,27 @@ export function buildAstrolabe(params) {
  * 运限时间轴：一次取回十二大限、每个大限下的十个流年，以及指定年份的十二流月。
  * 供底部运限条点选使用。
  */
+/** 键序无关的序列化，用于缓存 key（否则 {a,b} 和 {b,a} 会算两次）。 */
+function stableKey(value) {
+  if (value === null || typeof value !== 'object') return JSON.stringify(value);
+  if (Array.isArray(value)) return `[${value.map(stableKey).join(',')}]`;
+  const keys = Object.keys(value).sort();
+  return `{${keys.map((k) => `${k}:${stableKey(value[k])}`).join(',')}}`;
+}
+
+// 时间轴要算 12 个大限 × 10 年 + 12 个月，单次约 6 秒。
+// 缓存下沉到这一层，路由和文本接口（/api/v1/text）才能共用同一份结果。
+const TIMELINE_CACHE_MAX = 40;
+const timelineCache = new Map();
+
 export function buildTimeline(params) {
   if (!params || typeof params !== 'object') throw badRequest('请求体必须是 JSON 对象');
   assertKnownKeys(params, ['birth', 'year'], '时间轴参数');
   const birth = params.birth ?? params;
+
+  const cacheKey = `tl:${stableKey({ birth, year: params.year ?? null })}`;
+  const cached = timelineCache.get(cacheKey);
+  if (cached) return cached;
 
   const payload = buildAstrolabe(birth);
   const m = payload.meta.input;
@@ -359,7 +376,7 @@ export function buildTimeline(params) {
     months = [];
   }
 
-  return {
+  const result = {
     ok: true,
     meta: {
       engine: 'iztro@2.6.3',
@@ -369,6 +386,12 @@ export function buildTimeline(params) {
     },
     timeline: { decadals, months },
   };
+
+  if (timelineCache.size >= TIMELINE_CACHE_MAX) {
+    timelineCache.delete(timelineCache.keys().next().value);
+  }
+  timelineCache.set(cacheKey, result);
+  return result;
 }
 
 /**

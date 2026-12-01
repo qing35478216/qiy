@@ -149,7 +149,17 @@ export function createApp() {
   });
 
   app.post('/api/v1/timeline', (req, res) => {
-    res.json(buildTimeline(req.body ?? {}));
+    // 这个接口要算 12 个大限 × 10 年，单次要 6 秒左右；同参数直接复用，
+    // 页面来回切换大限 / 重复打开时才不会每次都等。
+    const key = 'timeline:' + JSON.stringify(req.body ?? {});
+    const hit = cache.get(key);
+    if (hit) {
+      res.set('X-Cache', 'HIT').json(hit);
+      return;
+    }
+    const payload = buildTimeline(req.body ?? {});
+    cache.set(key, payload);
+    res.set('X-Cache', 'MISS').json(payload);
   });
 
   app.post('/api/v1/compact', (req, res) => {
