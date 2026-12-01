@@ -640,8 +640,20 @@ body {
 
 /* 结果页运限条 */
 .tl {
+  position: relative;
   margin: 14px 16px 0; border: 1px solid var(--card-line); border-radius: 10px; overflow: hidden;
 }
+.tl-head {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  padding: 4px 9px 4px 11px; border-bottom: 1px solid var(--card-line);
+  font-size: 9.5px; color: var(--faint); letter-spacing: .3px;
+}
+.tl-head .hi { color: var(--gold-hi); }
+.tl-reset {
+  flex: none; font-size: 9.5px; padding: 2px 8px; border-radius: 6px; cursor: pointer;
+  border: 1px solid var(--card-line); background: transparent; color: var(--muted);
+}
+.tl-reset[hidden] { display: none; }
 .tl-row { display: flex; }
 .tl-row + .tl-row { border-top: 1px solid var(--card-line); }
 .tl-label {
@@ -950,6 +962,10 @@ body {
       <div class="mini-board" id="mini-board"></div>
       <div class="month-sihua" id="month-sihua" hidden></div>
       <div class="tl" id="tl-wrap">
+        <div class="tl-head">
+          <span id="tl-hint">本命盘 · 点下方任一层开始叠加</span>
+          <button class="tl-reset" id="tl-reset" hidden>只看本命</button>
+        </div>
         <div class="tl-row"><div class="tl-label">大限</div><div class="tl-cells" id="tl-decadal"></div></div>
         <div class="tl-row"><div class="tl-label">流年</div><div class="tl-cells" id="tl-year"></div></div>
         <div class="tl-row"><div class="tl-label">流月</div><div class="tl-cells wrap" id="tl-month"></div></div>
@@ -1051,7 +1067,8 @@ const state = {
   chart: null, meta: null, timeline: null,
   decadalIdx: 0, year: null, month: null, monthCache: {}, horoCache: {},
   horoscope: null, reqId: 0, birthToken: 0, lastMonthKey: null, selected: null,
-  viewMode: 'natal',
+  // 盘面叠加深度：0=只看本命 1=+大限 2=+流年 3=+流月
+  depth: 0,
   me: null,
   history: [],
   he: {
@@ -1230,7 +1247,7 @@ async function castChart() {
     const data = await res.json();
     if (token !== state.birthToken) return;
     if (!data.ok) throw new Error(data.message || '排盘失败');
-    state.viewMode = 'natal';
+    state.depth = 0;
     state.chart = data.chart;
     state.meta = data.meta;
     state.selected = data.chart.palaces.find((p) => p.isSoulPalace)?.index ?? 0;
@@ -1282,30 +1299,32 @@ function renderMiniBoard() {
   const c = state.chart;
   if (!c) return;
   const h = state.horoscope;
-  const yearIdx = h?.yearly?.index;
-  const monthIdx = state.monthInfo?.index;
+  // 用户点到哪一层才显示到哪一层，没点的默认不出现
+  const depth = state.depth || 0;
+  const decIdx = depth >= 1 ? h?.decadal?.index : undefined;
+  const yearIdx = depth >= 2 ? h?.yearly?.index : undefined;
+  const monthIdx = depth >= 3 ? state.monthInfo?.index : undefined;
 
   const CX = 200, CY = 200, R = 190, LR = 140;
 
-  const decIdx = h?.decadal?.index;
-  const decNames = h?.decadal?.palaceNames;
-  const yearNames = h?.yearly?.palaceNames;
+  const decNames = depth >= 1 ? h?.decadal?.palaceNames : null;
+  const yearNames = depth >= 2 ? h?.yearly?.palaceNames : null;
   const decList = state.timeline?.decadals || [];
   const yearList = decList[state.decadalIdx]?.years || [];
   // 流月十二宫：以流月命宫为起点顺时针排
   const PALACE_NAMES = ['命宫','父母','福德','田宅','官禄','仆役','迁移','疾厄','财帛','子女','夫妻','兄弟'];
-  const mi = state.monthInfo;
+  const mi = depth >= 3 ? state.monthInfo : null;
   const monthNames = mi ? c.palaces.map((p) => PALACE_NAMES[(p.index - mi.index + 12) % 12]) : null;
   const monthMut = (mi?.mutagen || []).filter(Boolean);
   const MUT_KIND = ['lu', 'quan', 'ke', 'ji'];
   const MUT_CN = ['禄', '权', '科', '忌'];
 
   const periodLabel = (palace) => {
-    if (state.viewMode === 'decadal') {
+    if (depth >= 1 && depth < 2) {
       const d = decList.find((x) => x.index === palace.index);
       return d ? `${d.yearRange[0]}年${d.ageRange[0]}岁` : '';
     }
-    if (state.viewMode === 'yearly') {
+    if (depth >= 2) {
       const y = yearList.find((x) => x.index === palace.index);
       return y ? `${y.year}年${y.age}岁` : '';
     }
@@ -1483,19 +1502,19 @@ function renderTimeline() {
   const nowYear = new Date().getFullYear();
 
   $('tl-decadal').innerHTML = tl.decadals.map((x, i) => `
-    <div class="tl-cell${i === state.decadalIdx ? ' active' : ''}${nowYear >= x.yearRange[0] && nowYear <= x.yearRange[1] ? ' now' : ''}"
+    <div class="tl-cell${state.depth >= 1 && i === state.decadalIdx ? ' active' : ''}${nowYear >= x.yearRange[0] && nowYear <= x.yearRange[1] ? ' now' : ''}"
       data-kind="decadal" data-i="${i}">
       <span class="a">${x.ageRange[0]}-${x.ageRange[1]}</span><span class="b">${esc(x.ganZhi)}</span>
     </div>`).join('');
 
   $('tl-year').innerHTML = d.years.map((y) => `
-    <div class="tl-cell${y.year === state.year ? ' active' : ''}${y.year === nowYear ? ' now' : ''}"
+    <div class="tl-cell${state.depth >= 2 && y.year === state.year ? ' active' : ''}${y.year === nowYear ? ' now' : ''}"
       data-kind="year" data-y="${y.year}">
       <span class="a">${y.year}</span><span class="b">${esc(y.ganZhi)}</span>
     </div>`).join('');
 
   const months = (state.monthCache[state.year] || []).map((m) => `
-    <div class="tl-cell${m.month === state.month ? ' active' : ''}" data-kind="month" data-m="${m.month}">
+    <div class="tl-cell${state.depth >= 3 && m.month === state.month ? ' active' : ''}" data-kind="month" data-m="${m.month}">
       <span class="a">${m.isLeapMonth ? '闰' : ''}${MONTH_NAMES[m.month-1]}</span><span class="b">${esc(m.ganZhi)}</span>
     </div>`).join('');
   const monthBox = $('tl-month');
@@ -1513,6 +1532,25 @@ function renderTimeline() {
     void row.offsetWidth;
     row.classList.add('pop');
   }
+  updateTlHead();
+}
+
+/** 运限条顶部那行：告诉用户现在叠了几层，并给一条回本命的路 */
+function updateTlHead() {
+  const hint = $('tl-hint');
+  const btn = $('tl-reset');
+  if (!hint || !btn) return;
+  const d = state.depth || 0;
+  if (d === 0) {
+    hint.innerHTML = '本命盘 · 点下方任一层开始叠加';
+    btn.hidden = true;
+    return;
+  }
+  const parts = ['大限'];
+  if (d >= 2) parts.push('流年');
+  if (d >= 3) parts.push('流月');
+  hint.innerHTML = `已叠加 <span class="hi">${parts.join(' · ')}</span>`;
+  btn.hidden = false;
 }
 
 /** 点完流年，把整条运限滚到导航栏上方，别让流月被挡住 */
@@ -1538,6 +1576,11 @@ function centerActive(id) {
 
 async function goToPeriod({ decadalIdx, year, month, kind }) {
   const reqId = ++state.reqId;
+  // 点哪层显哪层：大限 1、流年 2、流月 3；上层永远保留，不出现「有年无大限」
+  // 必须在第一次 renderTimeline 之前定好，否则时间轴高亮会落后一拍
+  if (kind === 'decadal') state.depth = 1;
+  else if (kind === 'year') state.depth = Math.max(state.depth, 2);
+  else if (kind === 'month') state.depth = 3;
   if (decadalIdx !== undefined) state.decadalIdx = decadalIdx;
   if (year !== undefined) state.year = year;
   if (month !== undefined) state.month = month;
@@ -1556,9 +1599,6 @@ async function goToPeriod({ decadalIdx, year, month, kind }) {
     renderMiniBoard();
   }
   clearSihua();
-  if (kind === 'decadal') state.viewMode = 'decadal';
-  else if (kind === 'year') state.viewMode = 'yearly';
-  else if (kind === 'month') state.viewMode = 'yearly';
   renderMiniBoard();
   ensureTimelineVisible();
   if (kind === 'decadal') setTimeout(() => prefetchDecadal(state.decadalIdx + 1), 400);
@@ -1583,6 +1623,13 @@ async function loadHoroscope(year) {
     renderMiniBoard();
   } catch (err) { toast(err.message); }
 }
+
+$('tl-reset').addEventListener('click', () => {
+  state.depth = 0;
+  renderTimeline();
+  renderMiniBoard();
+  ensureTimelineVisible();
+});
 
 $('tl-wrap').addEventListener('click', async (e) => {
   const b = e.target.closest('.tl-cell');
