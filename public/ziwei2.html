@@ -207,6 +207,16 @@
     padding:9px 0;font-size:14px;color:#222;font-family:inherit}
   .cp-foot button.primary{background:#7a5ad0;border-color:#6a4ac0;color:#fff}
 
+  .rvrow{display:flex;gap:6px;margin:8px 0}
+  .rvrow input{flex:1;min-width:0;background:#2a2a2a;border:1px solid #5a5a5a;color:#eee;
+    border-radius:5px;padding:9px 6px;font-size:15px;font-family:inherit;text-align:center}
+  .rvrow button{flex:1;padding:10px 0;border-radius:6px;border:1px solid #5f5f5f;
+    background:#454545;color:#e6e6e6;font-size:14px;font-family:inherit}
+  .rvrow button.primary{background:#4a63c8;border-color:#4a63c8;color:#fff}
+  .rvout{margin-top:8px;font-size:13px;color:#ddd;line-height:1.7}
+  .rvitem{padding:8px 10px;background:#3a3a3a;border-radius:5px;margin-bottom:6px;
+    display:flex;justify-content:space-between;align-items:center}
+  .rvitem b{font-weight:500;color:#9fd8ff}
   .patbody{font-size:13px;line-height:1.6;color:#ddd}
   .pat{margin-bottom:11px;padding-bottom:9px;border-bottom:1px solid #3d3d3d}
   .pat:last-child{border-bottom:0}
@@ -385,6 +395,19 @@
     <h3>命例<button data-close="1">关闭</button></h3>
     <div id="case-list" class="empty">加载中…</div>
   </section>
+  <section class="sheet" id="sheet-reverse">
+    <h3>四柱反查<button data-close="1">关闭</button></h3>
+    <div class="rvrow">
+      <input id="rv-y" placeholder="年柱 如 丙午" maxlength="2">
+      <input id="rv-m" placeholder="月柱" maxlength="2">
+      <input id="rv-d" placeholder="日柱" maxlength="2">
+      <input id="rv-h" placeholder="时柱" maxlength="2">
+    </div>
+    <div class="rvrow"><button class="primary" id="rv-go">反查</button>
+      <button id="rv-cur">用当前盘四柱</button></div>
+    <div id="rv-out" class="rvout"></div>
+  </section>
+
   <section class="sheet" id="sheet-pattern">
     <h3>格局分析<button data-close="1">关闭</button></h3>
     <div id="pattern-body" class="patbody"></div>
@@ -1483,6 +1506,124 @@ document.getElementById('cp-import').addEventListener('click', function () {
   inp.click();
 });
 
+/* ================= 四柱反查 ================= */
+function rvJDN(y, m, d) {
+  const a = Math.floor((14 - m) / 12);
+  const yy = y + 4800 - a;
+  const mm = m + 12 * a - 3;
+  return d + Math.floor((153 * mm + 2) / 5) + 365 * yy +
+    Math.floor(yy / 4) - Math.floor(yy / 100) + Math.floor(yy / 400) - 32045;
+}
+function rvDayIdx(y, m, d) { return ((rvJDN(y, m, d) + 49) % 60 + 60) % 60; }
+function rvYearIdx(y) { return ((y - 4) % 60 + 60) % 60; }
+function rvMonthIdx(yearGan, monthZhi) {
+  const base = [2, 4, 6, 8, 0][yearGan % 5];   // 甲己丙寅、乙庚戊寅…
+  return (base + ((monthZhi - 2 + 12) % 12)) % 10;
+}
+function rvHourGan(dayGan, hourZhi) {
+  const base = [0, 2, 4, 6, 8][dayGan % 5];    // 甲己甲子、乙庚丙子…
+  return (base + hourZhi) % 10;
+}
+function rvParse(str) {
+  const t = String(str || '').trim();
+  if (t.length < 2) return -1;
+  const g = GAN.indexOf(t[0]), z = ZHI.indexOf(t[1]);
+  if (g < 0 || z < 0) return -1;
+  for (let i = 0; i < 60; i += 1) if (i % 10 === g && i % 12 === z) return i;
+  return -1;
+}
+function rvZhiHour(z) { return z === 0 ? '子' : ZHI[z]; }
+function rvHourRange(z) {
+  if (z === 0) return '23:00-01:00';
+  return String(z * 2 - 1).padStart(2, '0') + ':00-' + String(z * 2 + 1).padStart(2, '0') + ':00';
+}
+
+async function rvSearch() {
+  const out = document.getElementById('rv-out');
+  const y = rvParse(document.getElementById('rv-y').value);
+  const mo = rvParse(document.getElementById('rv-m').value);
+  const d = rvParse(document.getElementById('rv-d').value);
+  const h = rvParse(document.getElementById('rv-h').value);
+  if (y < 0 || mo < 0 || d < 0 || h < 0) {
+    out.innerHTML = '<div style="color:#e08a8a">四柱各填两字，如「丙午」</div>';
+    return;
+  }
+  out.innerHTML = '反查中…';
+  const cands = [];
+  for (let yr = 1900; yr <= 2100; yr += 1) {
+    for (let m = 1; m <= 12; m += 1) {
+      /* 年柱以立春为界：1~2 月可能属上一年 */
+      const yOk = rvYearIdx(yr) === y || (m <= 2 && rvYearIdx(yr - 1) === y);
+      if (!yOk) continue;
+      const zhiBase = m % 12;
+      const days = new Date(yr, m, 0).getDate();
+      for (let day = 1; day <= days; day += 1) {
+        if (rvDayIdx(yr, m, day) !== d) continue;
+        /* 节气边界：月初几天可能还属上一个月令 */
+        const zhis = day <= 6 ? [zhiBase, (zhiBase - 1 + 12) % 12] : [zhiBase];
+        for (const mz of zhis) {
+          if (rvMonthIdx(y % 10, mz) !== mo % 10) continue;
+          if (mo % 12 !== mz) continue;
+          for (let hz = 0; hz < 12; hz += 1) {
+            if ((rvHourGan(d % 10, hz) % 10) !== h % 10) continue;
+            if (hz !== h % 12) continue;
+            cands.push({ y: yr, m: m, d: day, hz: hz });
+          }
+        }
+      }
+    }
+  }
+  if (!cands.length) {
+    out.innerHTML = '<div style="color:#9a9a9a">没找到匹配的四柱（范围 1900–2100 公历）</div>';
+    return;
+  }
+  /* 用引擎校验，剔除节气近似带来的误判 */
+  const verified = [];
+  for (const c of cands.slice(0, 40)) {
+    const ds = c.y + '-' + String(c.m).padStart(2, '0') + '-' + String(c.d).padStart(2, '0');
+    try {
+      const r = await fetch(API + '/astrolabe', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ date: ds, timeIndex: c.hz, gender: '男' }),
+      });
+      const j = await r.json();
+      if (!j.ok) continue;
+      const cd = (j.chart.chineseDate || '').split(/\s+/);
+      if (rvParse(cd[0]) !== y || rvParse(cd[1]) !== mo ||
+          rvParse(cd[2]) !== d || rvParse(cd[3]) !== h) continue;
+      verified.push({ ds: ds, hz: c.hz, cd: cd.join(' ') });
+    } catch (e) { /* 忽略单个失败 */ }
+  }
+  if (!verified.length) {
+    out.innerHTML = '<div style="color:#9a9a9a">候选日经引擎校验后无匹配，可能四柱有误</div>';
+    return;
+  }
+  out.innerHTML = verified.map(function (v) {
+    return '<div class="rvitem" data-ds="' + v.ds + '" data-hz="' + v.hz + '">' +
+      '<span><b>' + v.ds + '</b>　' + rvZhiHour(v.hz) + '时（' + rvHourRange(v.hz) + '）</span>' +
+      '<span style="color:#9a9a9a;font-size:12px">排盘 ›</span></div>';
+  }).join('') +
+    '<div style="color:#9a9a9a;font-size:12px;margin-top:6px">共 ' + verified.length +
+    ' 个候选，点击即排盘。范围 1900–2100，公历。</div>';
+}
+
+document.getElementById('rv-go').addEventListener('click', rvSearch);
+document.getElementById('rv-cur').addEventListener('click', function () {
+  const cd = (STATE.chart && STATE.chart.chineseDate || '').split(/\s+/);
+  if (cd.length === 4) {
+    ['rv-y','rv-m','rv-d','rv-h'].forEach(function (id, i) {
+      document.getElementById(id).value = cd[i] || '';
+    });
+  }
+});
+document.getElementById('rv-out').addEventListener('click', function (ev) {
+  const it = ev.target.closest('.rvitem');
+  if (!it) return;
+  closeAll();
+  apply({ date: it.dataset.ds, timeIndex: Number(it.dataset.hz),
+          targetDate: iso(new Date()), scope: 'yearly', targetTimeIndex: -1 });
+});
+
 /* ================= 格局分析 ================= */
 function analyzePatterns(chart) {
   const P = chart.palaces || [];
@@ -1671,7 +1812,17 @@ document.querySelectorAll('.ditem').forEach(function (b) {
     if (act === 'ai') { alert('AI 分析需要登录平台账号，在 8000 入口可用'); return; }
     if (act === 'pattern') { showPatterns(); return; }
     if (act === 'adjust') { alert('命盘调整：晚子时/闰月/流派开关开发中'); return; }
-    if (act === 'reverse') { alert('四柱反查：开发中'); return; }
+    if (act === 'reverse') {
+      openSheet('sheet-reverse');
+      const cd = (STATE.chart && STATE.chart.chineseDate || '').split(/\s+/);
+      if (cd.length === 4) {
+        ['rv-y','rv-m','rv-d','rv-h'].forEach(function (id, i) {
+          document.getElementById(id).value = cd[i] || '';
+        });
+      }
+      document.getElementById('rv-out').innerHTML = '';
+      return;
+    }
   });
 });
 
