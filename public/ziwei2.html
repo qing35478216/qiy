@@ -51,9 +51,13 @@
   .cell.compact .s{font-size:16px;width:1.1em}
   .cell.compact .s em{display:none}
   .cell.compact .dxbig{align-self:flex-end;margin-right:1px;font-size:15px}
-  .flymark{position:absolute;bottom:24px;left:3px;z-index:7;display:flex;flex-direction:column;
-    gap:1px;font-size:15px;font-weight:600;color:#3fd8e8;line-height:1;letter-spacing:0;
-    text-shadow:0 0 4px rgba(0,180,200,.5)}
+  .flymark{position:absolute;left:3px;top:44px;z-index:7;display:flex;flex-direction:column;gap:2px}
+  .flymark span{font-size:12px;line-height:1.25;padding:0 3px;border-radius:2px;
+    color:#fff;letter-spacing:0;text-align:center}
+  .flymark .h0{background:#2f8f3a}
+  .flymark .h1{background:#7a4fbf}
+  .flymark .h2{background:#2f6fd0}
+  .flymark .h3{background:#c0392b}
   .flyyear{font-size:9.5px;color:#d8d8d8;letter-spacing:.3px;margin-top:1px}
   .sideinfo{position:absolute;left:3px;top:50%;transform:translateY(-50%);
     display:flex;flex-direction:column;gap:1px;font-size:10px;line-height:1.25;
@@ -601,7 +605,7 @@ function computeTargetLine(chart, horo) {
 
 function buildMark(chart) {
   const m = {};
-  if (!STATE.fly && !STATE.showHua) return m;
+  if (STATE.fly || !STATE.showHua) return m;
   if (STATE.focus != null) {
     const src = chart.palaces.find(function (x) { return x.index === STATE.focus; });
     if (src) {
@@ -629,14 +633,14 @@ function fxLine(a, b, col, w, dash) {
 function buildFlyMap(chart) {
   const map = {};
   if (!STATE.fly) return map;
-  const LETTER = ['A', 'B', 'C', 'D'];
+  const HUA = ['禄', '权', '科', '忌'];
   const add = function (stem) {
     if (!stem) return;
     (SI_HUA[stem] || []).forEach(function (star, i) {
       const t = findPalaceOf(star);
       if (!t) return;
       const box = (map[t.index] = map[t.index] || []);
-      if (box.indexOf(LETTER[i]) < 0) box.push(LETTER[i]);
+      if (box.indexOf(i) < 0) box.push(i);
     });
   };
 
@@ -648,8 +652,18 @@ function buildFlyMap(chart) {
   const yStem = String((chart.chineseDate || '').split(/\s+/)[0] || '').charAt(0);
   add(yStem);
   const h = STATE.horo || {};
-  if (h.decadal && h.decadal.heavenlyStem) add(h.decadal.heavenlyStem);
-  if (h.yearly && h.yearly.heavenlyStem) add(h.yearly.heavenlyStem);
+  /* 未起限时不计大限四化（与软件一致） */
+  const by = birthYearOf(chart);
+  const cy = TARGET ? Number(TARGET.slice(0, 4)) : new Date().getFullYear();
+  const age = cy - by + 1;
+  const starts = (chart.palaces || []).map(function (p) {
+    return p.decadal && p.decadal.range ? p.decadal.range[0] : null;
+  }).filter(function (x) { return x != null; });
+  const started = starts.length ? age >= Math.min.apply(null, starts) : false;
+  if (started && h.decadal && h.decadal.heavenlyStem) add(h.decadal.heavenlyStem);
+  if (h.yearly && h.yearly.heavenlyStem && h.yearly.heavenlyStem !== yStem) {
+    add(h.yearly.heavenlyStem);
+  }
   return map;
 }
 
@@ -802,7 +816,7 @@ function cellHTML(p, horo) {
 
   /* 左侧三行：该宫作为流年命宫的首个虚岁 / 对应公历年 / 那年大限盘里的宫名 */
   let side = '';
-  if (STATE.compact) {
+  if (STATE.compact || STATE.fly) {
     const year = birthYearOf(chart) + first - 1;
     let dxName = '';
     const dx = (chart.palaces || []).filter(function (x) {
@@ -819,14 +833,16 @@ function cellHTML(p, horo) {
   }
 
   const marks = STATE.fly ? (STATE.flyMap[idx] || []) : [];
+  const HUA_W = ['禄', '权', '科', '忌'];
   const markHTML = marks.length
-    ? '<div class="flymark">' + marks.map(function (m) { return '<span>' + m + '</span>'; }).join('') + '</div>'
+    ? '<div class="flymark">' + marks.map(function (m) {
+        return '<span class="h' + m + '">' + HUA_W[m] + '</span>';
+      }).join('') + '</div>'
     : '';
 
   return '<div class="stars">' + stars + '</div>' + markHTML +
     tline + side +
     '<div class="mid">' +
-      (STATE.fly ? '<div class="flyyear">' + (birthYearOf(chart) + first - 1) + '年' + first + '岁</div>' : '') +
       (STATE.compact || STATE.fly || !STATE.showAges ? '' :
         '<div class="ages">流年: ' + ln + '</div>' +
         '<div class="ages">小限: ' + xl + '</div>') +
