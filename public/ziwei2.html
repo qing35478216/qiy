@@ -207,6 +207,10 @@
     padding:9px 0;font-size:14px;color:#222;font-family:inherit}
   .cp-foot button.primary{background:#7a5ad0;border-color:#6a4ac0;color:#fff}
 
+  .aiq input{width:100%;background:#2a2a2a;border:1px solid #5a5a5a;color:#eee;
+    border-radius:5px;padding:10px;font-size:14px;font-family:inherit}
+  .aians{white-space:pre-wrap;font-size:13.5px;line-height:1.75;color:#e6e6e6;
+    background:#333;border-radius:6px;padding:10px;margin-top:8px}
   .rvrow{display:flex;gap:6px;margin:8px 0}
   .rvrow input{flex:1;min-width:0;background:#2a2a2a;border:1px solid #5a5a5a;color:#eee;
     border-radius:5px;padding:9px 6px;font-size:15px;font-family:inherit;text-align:center}
@@ -395,6 +399,28 @@
     <h3>命例<button data-close="1">关闭</button></h3>
     <div id="case-list" class="empty">加载中…</div>
   </section>
+  <section class="sheet" id="sheet-ai">
+    <h3>AI 分析<button data-close="1">关闭</button></h3>
+    <div class="aiq"><input id="ai-q" placeholder="想问这张盘的什么？（可留空）"></div>
+    <div class="row2"><button class="primary" id="ai-go">让 AI 看这张盘</button></div>
+    <div id="ai-out" class="rvout"></div>
+    <div class="w" style="margin-top:8px;color:#8a8a8a;font-size:11.5px;line-height:1.7">
+      走平台智能体（ziwei01 紫微斗数），需在 8000 入口登录；会消耗平台 AI 额度。
+    </div>
+  </section>
+
+  <section class="sheet" id="sheet-adjust">
+    <h3>命盘调整<button data-close="1">关闭</button></h3>
+    <label>晚子时<div></div><select id="cfg-day"><option value="forward">算次日</option><option value="current">算当日</option></select></label>
+    <label>闰月<select id="cfg-leap"><option value="1">按闰月排</option><option value="0">按平月排</option></select></label>
+    <label>年分界<select id="cfg-year"><option value="normal">正月初一</option><option value="exact">立春</option></select></label>
+    <label>流派<select id="cfg-algo"><option value="default">默认（三合）</option><option value="zhongzhou">中州派</option></select></label>
+    <div class="row2"><button class="primary" id="cfg-apply">应用并重排</button></div>
+    <div class="w" style="margin-top:10px;color:#9a9a9a;font-size:12px;line-height:1.7">
+      改动只影响排盘口径，不改出生信息本身；选择会记住。
+    </div>
+  </section>
+
   <section class="sheet" id="sheet-reverse">
     <h3>四柱反查<button data-close="1">关闭</button></h3>
     <div class="rvrow">
@@ -518,6 +544,7 @@ async function refresh() {
       targetDate: TARGET || iso(new Date()),
       targetTimeIndex: TARGET_TI >= 0 ? TARGET_TI : BIRTH.timeIndex,
     };
+    Object.keys(STATE.cfg).forEach(function (k) { body[k] = STATE.cfg[k]; });
     if (BIRTH.longitude != null) body.longitude = BIRTH.longitude;
     const r = await fetch(API + '/view', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
@@ -1027,7 +1054,16 @@ const HUA4 = ['禄','权','科','忌'];
 const MN2 = {'正':1,'二':2,'三':3,'四':4,'五':5,'六':6,'七':7,'八':8,'九':9,
              '十':10,'冬':11,'腊':12};
 const STATE = { chart: null, horo: null, cases: [], compact: false, hideBirth: false, showTags: false, fly: false, flyMap: {},
-  showHua: true, showMiao: true, showShensha: true, showAges: true };
+  showHua: true, showMiao: true, showShensha: true, showAges: true,
+  cfg: (function () {
+    try {
+      return Object.assign({ dayDivide: 'forward', fixLeap: true,
+        yearDivide: 'normal', algorithm: 'default' },
+        JSON.parse(localStorage.getItem('ziwei2.cfg') || '{}'));
+    } catch (e) {
+      return { dayDivide: 'forward', fixLeap: true, yearDivide: 'normal', algorithm: 'default' };
+    }
+  })() };
 
 function openDrawer(side) {
   closeAll();
@@ -1506,6 +1542,89 @@ document.getElementById('cp-import').addEventListener('click', function () {
   inp.click();
 });
 
+/* ================= AI 分析 ================= */
+async function aiAnalyze() {
+  const out = document.getElementById('ai-out');
+  if (location.port === '8787') {
+    out.innerHTML = '<div style="color:#e0b070">AI 分析需要平台登录态，' +
+      '请从 8000 入口（/ziwei2）使用</div>';
+    return;
+  }
+  out.innerHTML = '检查登录…';
+  let me = null;
+  try {
+    const r = await fetch('/api/auth/me', { credentials: 'same-origin' });
+    const d = await r.json();
+    if (r.ok && d.ok) me = d.data || d.user || d;
+  } catch (e) { me = null; }
+  if (!me) {
+    out.innerHTML = '<div style="color:#e0b070">未登录。请先在平台登录后再用 AI 分析。</div>';
+    return;
+  }
+  out.innerHTML = '读取盘面…';
+  let text = '';
+  try {
+    const r2 = await fetch(API + '/text', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ birth: { date: BIRTH.date, timeIndex: BIRTH.timeIndex,
+        gender: BIRTH.gender } }),
+    });
+    const d2 = await r2.json();
+    text = d2.text || d2.data || (d2.chart && d2.chart.text) || '';
+    if (!text) text = JSON.stringify(d2).slice(0, 4000);
+  } catch (e) { text = ''; }
+
+  const q = (document.getElementById('ai-q').value || '').trim();
+  out.innerHTML = 'AI 思考中…（可能要十几秒）';
+  try {
+    let code = 'ziwei01';
+    try {
+      const rg = await fetch('/api/agents', { credentials: 'same-origin' });
+      const dg = await rg.json();
+      const list = (dg && dg.data) || [];
+      const hit = list.filter(function (a) { return /紫微|斗数/.test(a.name || ''); })[0];
+      if (hit && hit.code) code = hit.code;
+    } catch (e) { /* 用默认 */ }
+
+    const msg = (text ? '盘面如下：\n' + text.slice(0, 6000) + '\n\n' : '') +
+      (q ? '请分析：' + q : '请按明暗三层法解读这张盘：先结构，再立极，最后给落点，不要泛泛而谈。');
+    const rc = await fetch('/api/chat', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      credentials: 'same-origin',
+      body: JSON.stringify({ agent_code: code, message: msg }),
+    });
+    const dc = await rc.json();
+    if (!dc.ok) throw new Error((dc.error && dc.error.message) || '请求失败');
+    out.innerHTML = '<div class="aians">' + esc(dc.data.answer || '（空回答）') + '</div>' +
+      (typeof dc.data.remaining === 'number'
+        ? '<div class="w" style="color:#8a8a8a;font-size:11.5px;margin-top:6px">剩余额度 ' +
+          dc.data.remaining + ' 点</div>' : '');
+  } catch (e) {
+    out.innerHTML = '<div style="color:#e08a8a">分析失败：' + esc(e.message) + '</div>';
+  }
+}
+document.getElementById('ai-go').addEventListener('click', aiAnalyze);
+
+/* ================= 命盘调整 ================= */
+function openAdjust() {
+  document.getElementById('cfg-day').value = STATE.cfg.dayDivide;
+  document.getElementById('cfg-leap').value = STATE.cfg.fixLeap ? '1' : '0';
+  document.getElementById('cfg-year').value = STATE.cfg.yearDivide;
+  document.getElementById('cfg-algo').value = STATE.cfg.algorithm;
+  openSheet('sheet-adjust');
+}
+document.getElementById('cfg-apply').addEventListener('click', function () {
+  STATE.cfg = {
+    dayDivide: document.getElementById('cfg-day').value,
+    fixLeap: document.getElementById('cfg-leap').value === '1',
+    yearDivide: document.getElementById('cfg-year').value,
+    algorithm: document.getElementById('cfg-algo').value,
+  };
+  try { localStorage.setItem('ziwei2.cfg', JSON.stringify(STATE.cfg)); } catch (e) { /* ignore */ }
+  closeAll();
+  refresh();
+});
+
 /* ================= 四柱反查 ================= */
 function rvJDN(y, m, d) {
   const a = Math.floor((14 - m) / 12);
@@ -1809,9 +1928,9 @@ document.querySelectorAll('.ditem').forEach(function (b) {
       }
       return;
     }
-    if (act === 'ai') { alert('AI 分析需要登录平台账号，在 8000 入口可用'); return; }
+    if (act === 'ai') { openSheet('sheet-ai'); document.getElementById('ai-out').innerHTML = ''; return; }
     if (act === 'pattern') { showPatterns(); return; }
-    if (act === 'adjust') { alert('命盘调整：晚子时/闰月/流派开关开发中'); return; }
+    if (act === 'adjust') { openAdjust(); return; }
     if (act === 'reverse') {
       openSheet('sheet-reverse');
       const cd = (STATE.chart && STATE.chart.chineseDate || '').split(/\s+/);
