@@ -619,17 +619,27 @@ function fxLine(a, b, col, w, dash) {
 function buildFlyMap(chart) {
   const map = {};
   if (!STATE.fly) return map;
-  let p = null;
-  if (STATE.focus != null) p = chart.palaces.find(function (x) { return x.index === STATE.focus; });
-  if (!p) p = chart.palaces.find(function (x) { return x.name === '命宫'; }) || chart.palaces[0];
-  if (!p) return map;
-  const four = SI_HUA[p.heavenlyStem] || [];
   const LETTER = ['A', 'B', 'C', 'D'];
-  four.forEach(function (star, i) {
-    const t = findPalaceOf(star);
-    if (!t) return;
-    (map[t.index] = map[t.index] || []).push(LETTER[i]);
-  });
+  const add = function (stem) {
+    if (!stem) return;
+    (SI_HUA[stem] || []).forEach(function (star, i) {
+      const t = findPalaceOf(star);
+      if (!t) return;
+      const box = (map[t.index] = map[t.index] || []);
+      if (box.indexOf(LETTER[i]) < 0) box.push(LETTER[i]);
+    });
+  };
+
+  /* 点选某宫时只飞这一宫；未点选时叠生年 / 大限 / 流年三层 */
+  if (STATE.focus != null) {
+    const p = chart.palaces.find(function (x) { return x.index === STATE.focus; });
+    if (p) { add(p.heavenlyStem); return map; }
+  }
+  const yStem = String((chart.chineseDate || '').split(/\s+/)[0] || '').charAt(0);
+  add(yStem);
+  const h = STATE.horo || {};
+  if (h.decadal && h.decadal.heavenlyStem) add(h.decadal.heavenlyStem);
+  if (h.yearly && h.yearly.heavenlyStem) add(h.yearly.heavenlyStem);
   return map;
 }
 
