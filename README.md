@@ -26,7 +26,7 @@ lunar-typescript 直接导出，所以两边的农历、干支、四化不会各
 POST /api/v1/astrolabe   →  完整命盘 JSON
 POST /api/v1/compact     →  精简版，约 1200 字，给 AI 读
 POST /api/v1/horoscope   →  大限 / 小限 / 流年 / 流月 / 流日 / 流时
-POST /api/v1/timeline    →  十二大限 + 每个大限的十年流年 + 十二流月
+POST /api/v1/timeline    →  十二大限 + 十年流年 + 该大限十年流月/运限（一次给全）
 POST /api/v1/text        →  完整盘面文本，约 4500 字（复制给 AI 用的就是这份）
 GET  /api/v1/chart       →  一张排好的命盘（浏览器直接看）
 ```

@@ -1025,8 +1025,8 @@ const state = {
   name: '', gender: '男', date: '1995-06-15', timeIndex: 6,
   city: '', useSolar: false,
   chart: null, meta: null, timeline: null,
-  decadalIdx: 0, year: null, month: null, monthCache: {},
-  horoscope: null, reqId: 0, selected: null,
+  decadalIdx: 0, year: null, month: null, monthCache: {}, horoCache: {},
+  horoscope: null, reqId: 0, birthToken: 0, selected: null,
   viewMode: 'natal',
   me: null,
   history: [],
@@ -1189,24 +1189,32 @@ async function castChart() {
   btn.textContent = '排盘中…';
   btn.disabled = true;
   state.name = $('f-name').value.trim();
+  // 换盘：作废旧缓存，并把运限和排盘并行发出去（少一个来回）
+  state.monthCache = {};
+  state.horoCache = {};
+  state.timeline = null;
+  state.horoscope = null;
+  state.birthToken += 1;
+  const token = state.birthToken;
+  const yearNow = new Date().getFullYear();
+  const tlPromise = fetchTimeline(yearNow).catch(() => null);
   try {
     const res = await fetch('/api/v1/astrolabe', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(buildBody()),
     });
     const data = await res.json();
+    if (token !== state.birthToken) return;
     if (!data.ok) throw new Error(data.message || '排盘失败');
     state.viewMode = 'natal';
     state.chart = data.chart;
     state.meta = data.meta;
-    state.timeline = null;
-    state.horoscope = null;
-    state.monthCache = {};
     state.selected = data.chart.palaces.find((p) => p.isSoulPalace)?.index ?? 0;
 
     renderResult();
     showPage('result');
-    await initTimeline();
+    await tlPromise;
+    await initTimeline(yearNow);
     saveHistory();
   } catch (err) {
     toast(err.message);
@@ -1371,22 +1379,37 @@ function renderMiniBoard() {
 }
 
 /* ── 运限 ── */
+// 悄悄预取某个大限的数据，翻到它时就是瞬开
+function prefetchDecadal(i) {
+  const tl = state.timeline;
+  if (!tl || i < 0 || i >= tl.decadals.length) return;
+  const y = tl.decadals[i].years[0].year;
+  if (state.monthCache[y] && state.horoCache[y]) return;
+  fetchTimeline(y).catch(() => {});
+}
 async function fetchTimeline(year) {
+  const token = state.birthToken;
   const res = await fetch('/api/v1/timeline', {
     method: 'POST', headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ birth: buildBody(), year }),
   });
   const data = await res.json();
+  // 等回来的路上换过盘，这份数据就作废
+  if (token !== state.birthToken) return null;
   if (!data.ok) throw new Error(data.message || '运限加载失败');
   state.timeline = data.timeline;
+  // 后端会把该大限十年流月一起给，切流年就不用再请求
+  if (data.timeline.monthsByYear) Object.assign(state.monthCache, data.timeline.monthsByYear);
+  if (data.timeline.horoscopes) Object.assign(state.horoCache, data.timeline.horoscopes);
   state.monthCache[year] = data.timeline.months;
   return data.timeline;
 }
 
-async function initTimeline() {
+async function initTimeline(yearNow) {
   const now = new Date();
-  const y = now.getFullYear();
-  await fetchTimeline(y);
+  const y = yearNow ?? now.getFullYear();
+  // 并行时可能已经取回来了，没取到才补一次
+  if (!state.timeline) await fetchTimeline(y);
   let idx = state.timeline.decadals.findIndex((d) => y >= d.yearRange[0] && y <= d.yearRange[1]);
   if (idx < 0) idx = 0;
   const d = state.timeline.decadals[idx];
@@ -1396,6 +1419,8 @@ async function initTimeline() {
   syncMonthInfo();
   renderTimeline();
   loadHoroscope(state.year);
+  // 空闲时把下个大限也取回来，翻页不用等
+  setTimeout(() => prefetchDecadal(state.decadalIdx + 1), 600);
 }
 
 function syncMonthInfo() {
@@ -1437,6 +1462,8 @@ async function goToPeriod({ decadalIdx, year, month, kind }) {
     if (reqId !== state.reqId) return;
   }
   syncMonthInfo();
+  // 拉到流月后必须重画一次，否则点流年时流月行一直是空的
+  renderTimeline();
   if (year !== undefined) {
     await loadHoroscope(state.year);
     if (reqId !== state.reqId) return;
@@ -1448,10 +1475,17 @@ async function goToPeriod({ decadalIdx, year, month, kind }) {
   else if (kind === 'year') state.viewMode = 'yearly';
   else if (kind === 'month') state.viewMode = 'yearly';
   renderMiniBoard();
+  if (kind === 'decadal') setTimeout(() => prefetchDecadal(state.decadalIdx + 1), 400);
 }
 
 async function loadHoroscope(year) {
   if (!state.chart) return;
+  // 大限的十年运限随 timeline 一起下发，命中就不走网络
+  if (state.horoCache[year]) {
+    state.horoscope = state.horoCache[year];
+    renderMiniBoard();
+    return;
+  }
   try {
     const res = await fetch('/api/v1/horoscope', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },

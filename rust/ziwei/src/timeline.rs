@@ -40,7 +40,7 @@ pub struct Timeline {
 }
 
 /// 某年的十二（或十三）个流月，等价于 iztro 的 monthlyList 但只查表
-fn months_of_year(chart: &Chart, year: i32) -> Vec<MonthItem> {
+pub fn months_of_year(chart: &Chart, year: i32) -> Vec<MonthItem> {
     let birth = chart.lunar;
     let hour_index = chart.pillars.hourly.branch;
     let leap_add = if birth.leap && birth.day > 15 { 1 } else { 0 };

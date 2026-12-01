@@ -398,11 +398,28 @@ pub(crate) fn cmd_timeline(params: &Value) -> Result<Value, String> {
         .and_then(|x| x.as_i64())
         .unwrap_or_else(|| today().1 as i64) as i32;
     let tl = timeline::build(&b.chart, year);
+    // 把该年所在大限的十年流月一起算好，前端切流年时零请求
+    let range = tl
+        .decadals
+        .iter()
+        .find(|d| year >= d.year_range[0] && year <= d.year_range[1])
+        .map(|d| d.year_range)
+        .unwrap_or([year, year]);
+    let mut by_year = Vec::new();
+    let mut horoscopes = Vec::new();
+    for y in range[0]..=range[1] {
+        by_year.push((y, timeline::months_of_year(&b.chart, y)));
+        // 与前端一致：取该年 6 月 15 日、未时
+        if let Some(target) = parse_date(&format!("{y}-06-15")) {
+            let h = horoscope::build(&b.chart, target, 6);
+            horoscopes.push((y, json::horoscope_json(&h)));
+        }
+    }
     let extra = vec![
         ("birth", Value::Object(b.input.clone())),
         ("year", Value::from(year)),
     ];
-    Ok(payload("timeline", extra, None, json::timeline_json(&tl)))
+    Ok(payload("timeline", extra, None, json::timeline_json(&tl, &by_year, &horoscopes)))
 }
 
 pub(crate) fn cmd_text(params: &Value) -> Result<Value, String> {

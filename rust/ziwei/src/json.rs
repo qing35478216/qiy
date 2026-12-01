@@ -300,7 +300,11 @@ pub fn horoscope_json(h: &Horoscope) -> Value {
     Value::Object(m)
 }
 
-pub fn timeline_json(tl: &Timeline) -> Value {
+pub fn timeline_json(
+    tl: &Timeline,
+    months_by_year: &[(i32, Vec<crate::timeline::MonthItem>)],
+    horoscopes: &[(i32, Value)],
+) -> Value {
     let mut m = Map::new();
     let decadals: Vec<Value> = tl
         .decadals
@@ -345,6 +349,31 @@ pub fn timeline_json(tl: &Timeline) -> Value {
     let mut out = Map::new();
     out.insert("decadals".into(), Value::Array(decadals));
     out.insert("months".into(), Value::Array(months));
+    // 同一个大限的十年流月一次给全：前端切流年就不用再请求
+    let mut by_year = Map::new();
+    for (year, list) in months_by_year {
+        let arr: Vec<Value> = list
+            .iter()
+            .map(|mo| {
+                json!({
+                    "index": mo.index,
+                    "month": mo.month,
+                    "isLeapMonth": mo.is_leap,
+                    "ganZhi": mo.gz,
+                    "dayRange": [mo.day_range[0], mo.day_range[1]],
+                    "mutagen": mo.mutagen.iter().map(|k| t(k)).collect::<Vec<_>>(),
+                })
+            })
+            .collect();
+        by_year.insert(year.to_string(), Value::Array(arr));
+    }
+    out.insert("monthsByYear".into(), Value::Object(by_year));
+    // 同一大限的十年运限也一起给：前端点流年不用再请求
+    let mut horo = Map::new();
+    for (year, h) in horoscopes {
+        horo.insert(year.to_string(), h.clone());
+    }
+    out.insert("horoscopes".into(), Value::Object(horo));
     let _ = tl.year;
     Value::Object(out)
 }
