@@ -1432,8 +1432,8 @@ async function jumpMonth(m) {
 
 /* ================= 命例管理 ================= */
 const CP_KEY = 'ziwei2.cases';
-const CP_GROUPS = ['家人','朋友','同学','同事','客户','名人','其他','紫占'];
-const CP = { list: [], sel: -1, q: '', group: '家人' };
+const CP_GROUPS = ['全部','家人','朋友','同学','同事','客户','名人','其他','紫占'];
+const CP = { list: [], sel: -1, q: '', group: '全部' };
 STATE.cases = CP.list;
 
 function cpLocal() {
@@ -1491,6 +1491,7 @@ function cpRender() {
   const q = CP.q.trim();
   const list = CP.list.filter(function (it) {
     if (q && (it.name || '').indexOf(q) < 0 && (it.note || '').indexOf(q) < 0) return false;
+    if (CP.group !== '全部' && (it.group || '家人') !== CP.group) return false;
     return true;
   });
   if (!list.length) {
@@ -1539,7 +1540,8 @@ document.getElementById('cp-add').addEventListener('click', function () {
   const note = prompt('备注', '无') || '无';
   CP.list.unshift({
     id: Date.now(), name: name || '未命名', gender: gender, date: date,
-    timeIndex: Math.max(0, Math.min(11, Number(ti) || 0)), note: note, group: CP.group,
+    timeIndex: Math.max(0, Math.min(11, Number(ti) || 0)), note: note,
+    group: CP.group === '全部' ? '家人' : CP.group,
   });
   cpSaveLocal(); cpRender();
 });
@@ -1548,9 +1550,19 @@ document.getElementById('cp-edit').addEventListener('click', function () {
   const it = CP.list[CP.sel];
   const name = prompt('姓名', it.name);
   if (name === null) return;
+  const date = prompt('公历生日 YYYY-MM-DD', it.date);
+  if (date === null) return;
+  const ti = prompt('时辰序号 0=子 … 11=亥', String(it.timeIndex));
+  if (ti === null) return;
+  const grp = prompt('分组（' + CP_GROUPS.slice(1).join('/') + '）', it.group || '家人');
+  if (grp === null) return;
   const note = prompt('备注', it.note || '');
+  if (note === null) return;
   it.name = name || it.name;
-  if (note !== null) it.note = note;
+  if (date) it.date = date;
+  it.timeIndex = Math.max(0, Math.min(11, Number(ti) || 0));
+  if (grp && CP_GROUPS.indexOf(grp) > 0) it.group = grp;
+  it.note = note;
   cpSaveLocal(); cpRender();
 });
 document.getElementById('cp-del').addEventListener('click', async function () {
