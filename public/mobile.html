@@ -15,9 +15,9 @@
   --gold: #C9A96A;
   --gold-hi: #EAD6A6;
   --gold-dim: rgba(201,162,39,.13);
-  --text: #EFE9DE;
-  --muted: #989084;          /* 次级文字 */
-  --faint: #6A645B;          /* 三级文字 */
+  --text: #F4EEE3;
+  --muted: #ABA397;          /* 次级文字：提亮，深色底上才不费眼 */
+  --faint: #837C71;          /* 三级文字 */
   --cinnabar: #C4806A;       /* 唯一强调色：赭 */
   --lu: #8AAE94;             /* 四化：低饱和邻近色，不再各自跳出来 */
   --quan: #AE96BC;
@@ -59,12 +59,12 @@ body {
   background: linear-gradient(90deg, transparent, rgba(240,216,154,.85), transparent);
   transform: rotate(-34deg); opacity: 0; pointer-events: none;
   filter: drop-shadow(0 0 4px rgba(240,216,154,.6));
-  animation: meteorPass 11s ease-in-out infinite;
+  animation: meteorPass 18s ease-in-out infinite;
 }
 .meteor.m2 { top: 42%; left: -20%; animation-delay: 6.5s; animation-duration: 14s; }
 @keyframes meteorPass {
   0%, 72% { opacity: 0; translate: 0 0; }
-  76% { opacity: 1; }
+  76% { opacity: .55; }
   92% { opacity: 0; translate: 460px 290px; }
   100% { opacity: 0; translate: 0 0; }
 }
@@ -72,12 +72,7 @@ body {
 /* 星空粒子 */
 .starfield { position: absolute; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; }
 .starfield i {
-  position: absolute; border-radius: 50%; background: #F0D89A;
-  animation: twinkle 4s ease-in-out infinite alternate;
-}
-@keyframes twinkle {
-  from { opacity: .12; transform: scale(.65); }
-  to   { opacity: .8; transform: scale(1.25); }
+  position: absolute; border-radius: 50%; background: #E8CE93;
 }
 
 /* 状态栏 */
@@ -126,8 +121,8 @@ body {
 .app::-webkit-scrollbar { display: none; }
 
 .page { display: none; }
-.page.active { display: block; animation: slideUp .3s var(--ease); }
-@keyframes slideUp { from { transform: translateY(6px); } to { transform: none; } }
+.page.active { display: block; animation: slideUp .36s var(--ease); }
+@keyframes slideUp { from { transform: translateY(10px) scale(.995); } to { transform: none; } }
 
 /* ── Hero ── */
 .hero {
@@ -283,13 +278,9 @@ body {
   background: linear-gradient(120deg, #F0D89A, #D9B86A 55%, #E8C98A);
   background-size: 200% 100%;
   box-shadow: 0 10px 28px rgba(217,184,106,.22);
-  transition: transform .15s var(--ease), filter .15s, background-position .6s var(--ease);
-  animation: goldFlow 5s ease-in-out infinite;
+  transition: transform .15s var(--ease), filter .15s, box-shadow .3s var(--ease);
 }
-@keyframes goldFlow {
-  0%, 100% { background-position: 0% 50%; }
-  50% { background-position: 100% 50%; }
-}
+.primary:hover { box-shadow: 0 12px 34px rgba(217,184,106,.3); }
 .primary:active { transform: scale(.98); filter: brightness(.94); }
 .primary:disabled { opacity: .6; }
 
@@ -445,6 +436,11 @@ body {
   padding: 10px 20px max(14px, env(safe-area-inset-bottom));
   display: flex; justify-content: center; pointer-events: none;
 }
+.tabbar::before {
+  content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 118px;
+  background: linear-gradient(to top, rgba(10,9,16,.98) 8%, rgba(10,9,16,.82) 48%, transparent 100%);
+  pointer-events: none; z-index: -1;
+}
 .tabbar-inner {
   width: 100%; max-width: 330px; height: 56px;
   border-radius: 28px; display: grid; grid-template-columns: repeat(3, 1fr);
@@ -465,7 +461,7 @@ body {
 /* ── 结果页 ── */
 .res-head {
   display: flex; align-items: center; justify-content: space-between;
-  padding: 14px 20px 10px;
+  padding: 18px 20px 14px;
 }
 .back {
   font-size: 18px; color: var(--muted); width: 32px; height: 32px;
@@ -476,7 +472,7 @@ body {
 .res-head .spacer { width: 32px; }
 
 .res-info {
-  margin: 0 16px 16px; padding: 17px 18px 15px; border-radius: 16px;
+  margin: 0 16px 22px; padding: 20px 20px 18px; border-radius: 16px;
   background: linear-gradient(160deg, rgba(255,255,255,.05), rgba(255,255,255,.012));
   border: 1px solid rgba(217,184,106,.13);
 }
@@ -484,7 +480,7 @@ body {
   font-family: var(--serif); font-size: 17px; font-weight: 400;
   letter-spacing: 2.5px; color: var(--gold-hi); margin-bottom: 10px;
 }
-.res-info .rgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 14px; }
+.res-info .rgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px 16px; }
 .res-info .ri { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .res-info .ri span { font-size: 9px; letter-spacing: 3px; color: var(--faint); }
 .res-info .ri b {
@@ -495,8 +491,8 @@ body {
 
 /* ── 圆形星盘 ── */
 .wheel-wrap {
-  position: relative; width: calc(100% - 32px); max-width: 350px;
-  aspect-ratio: 1; margin: 6px auto 0;
+  position: relative; width: calc(100% - 24px); max-width: 358px;
+  aspect-ratio: 1; margin: 16px auto 0;
   perspective: 950px;
   touch-action: pan-y;
 }
@@ -509,13 +505,13 @@ body {
   content: ''; position: absolute; inset: 8%; border-radius: 50%;
   background: radial-gradient(circle, rgba(217,184,106,.08), rgba(196,128,106,.04) 45%, transparent 68%);
   filter: blur(16px); pointer-events: none;
-  animation: haloBreathe 6s ease-in-out infinite;
+  opacity: .9;
 }
-@keyframes haloBreathe {
-  0%, 100% { transform: scale(1); opacity: .8; }
-  50% { transform: scale(1.06); opacity: 1; }
+.wheel-svg {
+  position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible;
+  animation: wheelIn .7s var(--ease) backwards;
 }
-.wheel-svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+@keyframes wheelIn { from { transform: scale(.9) rotate(-6deg); } to { transform: none; } }
 .wheel-halo {
   position: absolute; left: 50%; top: 50%; border-radius: 50%;
   border: 1px solid rgba(217,184,106,.16);
@@ -525,28 +521,19 @@ body {
   width: 78%; height: 78%; margin: -39% 0 0 -39%;
   transform: translateZ(14px);
   border-style: dashed;
-  animation: haloSpin 26s linear infinite;
 }
 .wheel-halo.h2 {
   width: 88%; height: 88%; margin: -44% 0 0 -44%;
   transform: translateZ(-10px);
   border-color: rgba(196,128,106,.11);
-  animation: haloSpin2 38s linear infinite reverse;
 }
-@keyframes haloSpin { to { transform: rotate(360deg) translateZ(14px); } }
-@keyframes haloSpin2 { to { transform: rotate(360deg) translateZ(-10px); } }
 .wheel-svg .sector {
   fill: rgba(255,255,255,.018); stroke: rgba(217,184,106,.18);
   stroke-width: .8; cursor: pointer; transition: fill .2s, stroke .2s;
 }
 .wheel-svg .sector:nth-child(even) { fill: rgba(255,255,255,.035); }
 .wheel-svg .sector.soul {
-  fill: rgba(196,128,106,.13); stroke: rgba(196,128,106,.5); stroke-width: 1.1;
-  animation: soulPulse 3.6s ease-in-out infinite;
-}
-@keyframes soulPulse {
-  0%, 100% { fill: rgba(196,128,106,.11); }
-  50% { fill: rgba(196,128,106,.19); }
+  fill: rgba(196,128,106,.15); stroke: rgba(196,128,106,.58); stroke-width: 1.2;
 }
 .wheel-svg .sector.year { stroke: rgba(201,162,39,.75); stroke-width: 1.4; }
 .wheel-svg .sector.month { fill: rgba(92,154,120,.12); stroke: rgba(92,154,120,.55); stroke-width: 1.2; stroke-dasharray: 3 3; }
@@ -554,17 +541,12 @@ body {
 .wheel-svg .ring.outer { stroke: rgba(201,162,39,.3); }
 .wheel-svg .ring.inner { stroke: rgba(201,162,39,.36); stroke-dasharray: 2 3; }
 .wheel-svg .tick { stroke: rgba(201,162,39,.45); stroke-width: .8; }
-.wheel-svg .decor {
-  transform-origin: 200px 200px;
-  animation: wheelSpin 90s linear infinite;
-}
-.wheel-svg .decor.reverse { animation-direction: reverse; animation-duration: 140s; }
+.wheel-svg .decor { transform-origin: 200px 200px; }
 .wheel-svg .link {
   fill: none; stroke: rgba(201,162,39,.45); stroke-width: 1.2;
   stroke-dasharray: 3 4;
 }
 .wheel-svg .link.body { stroke: rgba(200,80,58,.7); stroke-width: 1.3; stroke-dasharray: none; }
-@keyframes wheelSpin { to { transform: rotate(360deg); } }
 
 .wheel-core {
   position: absolute; left: 50%; top: 50%;
@@ -573,13 +555,8 @@ body {
   background: radial-gradient(circle at 45% 40%, #1D1810, #0C0B08 75%);
   border: 1px solid rgba(201,162,39,.34);
   box-shadow: 0 0 34px rgba(217,184,106,.16), inset 0 0 18px rgba(0,0,0,.6);
-  animation: coreBreathe 5s ease-in-out infinite;
   display: flex; flex-direction: column; align-items: center; justify-content: center;
   gap: 3px; text-align: center; pointer-events: none;
-}
-@keyframes coreBreathe {
-  0%, 100% { box-shadow: 0 0 28px rgba(217,184,106,.12), inset 0 0 18px rgba(0,0,0,.6); }
-  50% { box-shadow: 0 0 46px rgba(217,184,106,.24), inset 0 0 18px rgba(0,0,0,.6); }
 }
 .wheel-core .t { font-family: var(--serif); font-size: 10px; letter-spacing: 4px; color: var(--gold); }
 .wheel-core .p { font-family: var(--serif); font-size: 13px; letter-spacing: 2.5px; color: #E4DBC9; }
@@ -588,10 +565,10 @@ body {
 
 .w-palace {
   position: absolute; transform: translate(-50%, -50%) translateZ(var(--z, 0px));
-  width: 62px; text-align: center; cursor: pointer; z-index: 2;
+  width: 65px; text-align: center; cursor: pointer; z-index: 2;
   padding: 3px 0; border-radius: 6px;
   transition: background .2s, transform .3s var(--ease);
-  animation: starIn .65s var(--ease) backwards;
+  animation: starIn .52s var(--ease) backwards;
 }
 @keyframes starIn {
   from { transform: translate(-50%, -46%) translateZ(-32px) scale(.88); }
@@ -648,7 +625,7 @@ body {
 .w-palace .ws b.ml { font-size: 9px; font-weight: 400; padding: 0 3px; margin-left: 3px;
   border: 1px solid currentColor; background: transparent; border-radius: 3px; opacity: .7; }
 .month-sihua {
-  margin: 8px 16px 0; padding: 8px 12px; border-radius: 10px;
+  margin: 14px 16px 0; padding: 10px 14px; border-radius: 10px;
   border: 1px solid rgba(217,184,106,.14); background: rgba(0,0,0,.18);
   font-family: var(--serif); font-size: 11px; color: var(--muted);
   text-align: center; letter-spacing: 1.2px;
@@ -678,12 +655,12 @@ body {
 /* 结果页运限条 */
 .tl {
   position: relative;
-  margin: 14px 16px 0; border: 1px solid rgba(217,184,106,.13);
+  margin: 22px 16px 0; border: 1px solid rgba(217,184,106,.13);
   border-radius: 12px; overflow: hidden;
 }
 .tl-head {
   display: flex; align-items: center; justify-content: space-between; gap: 8px;
-  padding: 6px 9px 6px 11px; border-bottom: 1px solid rgba(217,184,106,.1);
+  padding: 9px 9px 9px 11px; border-bottom: 1px solid rgba(217,184,106,.1);
   font-size: 10px; color: var(--faint); letter-spacing: .8px;
 }
 .tl-head #tl-hint { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -701,7 +678,7 @@ body {
 .tl-row { display: flex; }
 .tl-row + .tl-row { border-top: 1px solid var(--card-line); }
 .tl-label {
-  width: 34px; flex: none; display: grid; place-items: center;
+  width: 36px; flex: none; display: grid; place-items: center;
   font-family: var(--serif); font-size: 10px; color: var(--faint);
   background: rgba(0,0,0,.2);
   writing-mode: vertical-rl; text-orientation: upright; letter-spacing: 4px;
@@ -709,7 +686,7 @@ body {
 .tl-cells { display: flex; flex: 1; overflow-x: auto; scrollbar-width: none; }
 .tl-cells::-webkit-scrollbar { display: none; }
 .tl-cell {
-  flex: 1 0 54px; min-width: 54px; padding: 7px 2px; background: transparent; color: inherit; cursor: pointer;
+  flex: 1 0 54px; min-width: 54px; padding: 11px 2px; background: transparent; color: inherit; cursor: pointer;
   border-left: 1px solid var(--card-line); display: flex; flex-direction: column;
   align-items: center; gap: 2px;
 }
@@ -722,8 +699,8 @@ body {
 .tl-cells.wrap .tl-cell { border-left: 1px solid var(--card-line); min-width: 0; flex: none; }
 .tl-cells.wrap .tl-cell:nth-child(6n+1) { border-left: 0; }
 .tl-cells.wrap .tl-cell:nth-child(n+7) { border-top: 1px solid var(--card-line); }
-@keyframes tlPop { from { transform: translateY(5px) scale(.97); } to { transform: none; } }
-.tl-row.pop .tl-cells { animation: tlPop .2s var(--ease); }
+@keyframes tlPop { from { transform: translateY(7px) scale(.985); } to { transform: none; } }
+.tl-row.pop .tl-cells { animation: tlPop .28s var(--ease); }
 .tl-cell.active { background: rgba(201,162,39,.1); box-shadow: inset 0 -2px 0 var(--gold); }
 .tl-cell.active .a { color: var(--gold-hi); }
 .tl-cell.active .b { color: #A4926E; }
@@ -791,22 +768,24 @@ body {
 .si-line {
   fill: none; stroke-width: 2.2; stroke-linecap: round;
   stroke-dasharray: 1; stroke-dashoffset: 1;
-  animation: siDraw .8s var(--ease) forwards;
+  animation: siDraw .7s var(--ease) forwards;
 }
 @keyframes siDraw { to { stroke-dashoffset: 0; } }
 .si-star { animation: siBorn .4s var(--ease) backwards; }
 @keyframes siBorn { from { opacity: 0; } to { opacity: 1; } }
 .si-loop {
   fill: none; stroke-width: 1.4; stroke-dasharray: 2 3;
-  animation: siLoopSpin 3s linear infinite;
+  animation: siLoopSpin 10s linear infinite;
   transform-box: fill-box; transform-origin: center;
 }
 @keyframes siLoopSpin { to { transform: rotate(360deg); } }
 .w-palace.si-target .wh {
-  animation: siFlash 1.5s ease-in-out infinite;
-  text-shadow: 0 0 10px rgba(240,216,154,.55);
+  animation: siFlash .8s var(--ease) 1;
 }
-@keyframes siFlash { 0%, 100% { opacity: 1; } 50% { opacity: .55; } }
+@keyframes siFlash {
+  from { text-shadow: 0 0 16px rgba(240,216,154,.85); }
+  to   { text-shadow: 0 0 5px rgba(240,216,154,.25); }
+}
 
 /* 详情弹层 */
 .sheet-mask {
@@ -843,6 +822,14 @@ body {
   transition: all .25s var(--ease); z-index: 30;
 }
 .toast.show { opacity: 1; transform: translate(-50%, 0); }
+/* 系统开启「减弱动态效果」时，所有常驻与入场动画一并收掉 */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+  }
+}
 </style>
 </head>
 <body>
@@ -1433,7 +1420,7 @@ function renderMiniBoard() {
     };
 
     const z = p.isSoulPalace ? 22 : (pi % 3 === 0 ? 12 : pi % 3 === 1 ? 6 : 2);
-    return `<div class="w-palace" data-i="${p.index}" style="left:${left};top:${top};--z:${z}px;animation-delay:${(pi * 45)}ms">
+    return `<div class="w-palace" data-i="${p.index}" style="left:${left};top:${top};--z:${z}px;animation-delay:${(pi * 32)}ms">
       <div class="wh">${esc(p.name)}<span class="wg">${esc(p.heavenlyStem)}${esc(p.earthlyBranch)}</span></div>
       ${(decNames?.[p.index] || yearNames?.[p.index] || monthNames?.[p.index] || periodLabel(p)) ? `<div class="wc">
         <div class="trio">
@@ -1536,8 +1523,7 @@ async function initTimeline(yearNow) {
   syncMonthInfo();
   renderTimeline();
   loadHoroscope(state.year);
-  // 首屏就把运限条露全，别让流月压在导航栏下面
-  ensureTimelineVisible(false);
+  settleFirstScreen();
   // 空闲时把下个大限也取回来，翻页不用等
   setTimeout(() => prefetchDecadal(state.decadalIdx + 1), 600);
 }
@@ -1613,6 +1599,22 @@ function updateTlHead() {
       : yr ? `${state.year}年${yr.age}岁` : '';
     ageEl.hidden = !ageEl.textContent;
   }
+}
+
+/** 首屏：留白撑开后一屏塞不下全部，但至少要信息条 + 圆盘完整，并尽量多露出运限条 */
+function settleFirstScreen() {
+  const app = document.querySelector('.app');
+  const info = document.querySelector('.res-info');
+  const tl = $('tl-wrap');
+  const tab = document.querySelector('.tabbar');
+  if (!app || !info || !tl || !tab) return;
+  const needed = tl.getBoundingClientRect().bottom - (tab.getBoundingClientRect().top - 6);
+  if (needed <= 0) return;
+  // 上限：信息条连同「命主 · 男命」标题一起留在视口内，
+  // 运限条露不全没关系 —— 点任一层时 ensureTimelineVisible() 会平滑滑上来
+  const maxScroll = Math.max(0, info.getBoundingClientRect().top - 58);
+  const delta = Math.max(0, Math.min(needed, maxScroll));
+  if (delta > 0) app.scrollBy({ top: delta, behavior: 'auto' });
 }
 
 /** 点完流年，把整条运限滚到导航栏上方，别让流月被挡住 */
@@ -1864,31 +1866,39 @@ function closeSheet() {
   setTimeout(() => { mask.hidden = true; sheet.hidden = true; }, 300);
 }
 
-let tiltRaf = null;
+let tiltRaf = null, tiltBound = false;
+let tiltTx = 0, tiltTy = 0, tiltCx = 0, tiltCy = 0;
+function tiltStep() {
+  tiltCx += (tiltTx - tiltCx) * .13;
+  tiltCy += (tiltTy - tiltCy) * .13;
+  // 盘面每次重绘都会换掉 .wheel-3d，所以每帧现取，不能缓存
+  const inner = $('mini-board')?.querySelector('.wheel-3d');
+  if (inner) inner.style.transform = `rotateX(${tiltCx.toFixed(2)}deg) rotateY(${tiltCy.toFixed(2)}deg)`;
+  // 稳定下来就停掉 RAF，别让页面一直空转
+  if (Math.abs(tiltTx - tiltCx) > .02 || Math.abs(tiltTy - tiltCy) > .02) {
+    tiltRaf = requestAnimationFrame(tiltStep);
+  } else {
+    tiltRaf = null;
+  }
+}
+function tiltWake() { if (!tiltRaf) tiltRaf = requestAnimationFrame(tiltStep); }
 function initTilt() {
   const wrap = $('mini-board');
-  if (!wrap || tiltRaf) return;
-
-  let tx = 0, ty = 0, cx = 0, cy = 0;
-  const move = (e) => {
-    const r = wrap.getBoundingClientRect();
-    const px = (e.clientX - r.left) / r.width - .5;
-    const py = (e.clientY - r.top) / r.height - .5;
-    tx = -py * 11;
-    ty = px * 11;
-  };
-  const leave = () => { tx = 0; ty = 0; };
-  wrap.addEventListener('pointermove', move);
-  wrap.addEventListener('pointerleave', leave);
-
-  const loop = () => {
-    cx += (tx - cx) * .09;
-    cy += (ty - cy) * .09;
-    const inner = wrap.querySelector('.wheel-3d');
-    if (inner) inner.style.transform = `rotateX(${cx.toFixed(2)}deg) rotateY(${cy.toFixed(2)}deg)`;
-    tiltRaf = requestAnimationFrame(loop);
-  };
-  loop();
+  if (!wrap) return;
+  if (!tiltBound) {
+    tiltBound = true;
+    const move = (e) => {
+      const r = wrap.getBoundingClientRect();
+      const px = (e.clientX - r.left) / r.width - .5;
+      const py = (e.clientY - r.top) / r.height - .5;
+      tiltTx = -py * 7;
+      tiltTy = px * 7;
+      tiltWake();
+    };
+    wrap.addEventListener('pointermove', move);
+    wrap.addEventListener('pointerleave', () => { tiltTx = 0; tiltTy = 0; tiltWake(); });
+  }
+  tiltWake();
 }
 
 /* ── 日期轮盘 ── */
@@ -2317,6 +2327,28 @@ async function reopenHistory(raw) {
 
 
 /* ── 盘面文本（给 AI）── */
+/* 后端要 agent_code，页面不能写死：优先取名称含「紫微 / 斗数」的公开智能体，
+   取不到再退回内置的 ziwei01。结果缓存，避免每次提问都拉一遍列表。 */
+let agentCodeCache = null;
+async function pickAgentCode() {
+  if (agentCodeCache) return agentCodeCache;
+  try {
+    const r = await fetch('/api/agents', { credentials: 'same-origin' });
+    const d = await r.json();
+    const list = (d && d.ok && d.data) || [];
+    const hit = list.find((a) => /紫微|斗数/.test(a.name || ''))
+      || list.find((a) => a.code === 'ziwei01');
+    if (hit && hit.code) {
+      agentCodeCache = hit.code;
+      return agentCodeCache;
+    }
+  } catch (e) {
+    /* 列表拉不到就用下面的兜底 */
+  }
+  agentCodeCache = 'ziwei01';
+  return agentCodeCache;
+}
+
 async function askAI(preset) {
   if (!state.me) { toast('请先在「我的」里登录'); return; }
   const q = (preset || $('ai-input').value || '').trim();
@@ -2364,10 +2396,9 @@ function initStarfield() {
     const x = (Math.random() * 100).toFixed(1);
     const y = (Math.random() * 100).toFixed(1);
     const size = (0.8 + Math.random() * 1.8).toFixed(1);
-    const delay = (Math.random() * 5).toFixed(2);
-    const dur = (3 + Math.random() * 3).toFixed(2);
-    const color = i % 5 === 0 ? '#C6A9E8' : '#F0D89A';
-    out += `<i style="left:${x}%;top:${y}%;width:${size}px;height:${size}px;background:${color};animation-delay:${delay}s;animation-duration:${dur}s"></i>`;
+    const op = (0.22 + Math.random() * 0.5).toFixed(2);
+    const color = i % 5 === 0 ? '#C9997E' : '#E8CE93';
+    out += `<i style="left:${x}%;top:${y}%;width:${size}px;height:${size}px;background:${color};opacity:${op}"></i>`;
   }
   box.innerHTML = out;
 }
