@@ -766,11 +766,21 @@ body {
 
 /* 四化飞星：只画细线，飞到的星直接在原盘上圈出并染四化色，不加任何浮层 */
 .si-line {
-  fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-opacity: .9;
-  stroke-dasharray: 1; stroke-dashoffset: 1;
-  animation: siDraw .7s var(--ease) forwards;
+  fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-opacity: .55;
+  stroke-dasharray: 1; stroke-dashoffset: 1; pointer-events: none;
+  animation: siDraw .6s var(--ease) forwards;
 }
 @keyframes siDraw { to { stroke-dashoffset: 0; } }
+/* 流光只在原线条上跑，不新增任何图形，绝不会盖到宫位文字 */
+.si-flow {
+  fill: none; stroke-width: 2.6; stroke-linecap: round; stroke-opacity: .95;
+  stroke-dasharray: .12 .88; pointer-events: none;
+  animation: siFlow 2.2s ease-in-out infinite alternate backwards;
+}
+@keyframes siFlow {
+  from { stroke-dashoffset: 1; }
+  to   { stroke-dashoffset: 0; }
+}
 
 .w-palace .ws.si-hit {
   color: var(--si-c);
@@ -1818,7 +1828,10 @@ function drawSihua(idx, stemOverride, sourceIdxOverride) {
     const cy = 200 + (my - 200) * CURVE[i];
     const d = `M ${from[0].toFixed(1)} ${from[1].toFixed(1)} Q ${cx.toFixed(1)} ${cy.toFixed(1)} ${to[0].toFixed(1)} ${to[1].toFixed(1)}`;
     html += `<path class="si-line" d="${d}" stroke="${color}" pathLength="1"
-               style="animation-delay:${(i * 0.18).toFixed(2)}s" />`;
+               style="animation-delay:${(i * 0.16).toFixed(2)}s" />`;
+    html += `<path class="si-flow" d="${d}" stroke="${color}" pathLength="1"
+               style="animation-delay:${(i * 0.16 + 0.62).toFixed(2)}s;
+                      filter:drop-shadow(0 0 3px ${color})" />`;
   });
 
   layer.innerHTML = html;
