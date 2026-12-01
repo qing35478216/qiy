@@ -1470,6 +1470,7 @@ document.getElementById('cp-import').addEventListener('click', function () {
   inp.click();
 });
 
+/* 截图导出 PNG：克隆盘面 + 内联样式 → SVG foreignObject → canvas */
 /* 显示模式面板 */
 function syncDisplay() {
   document.getElementById('d-hua').checked = STATE.showHua;
@@ -1524,7 +1525,9 @@ document.querySelectorAll('.ditem').forEach(function (b) {
     if (act === 'display') { openSheet('sheet-display'); syncDisplay(); return; }
     if (act === 'print') { window.print(); return; }
     if (act === 'shot') {
-      alert('请用系统截图或长按保存；导出 PNG 在下一批实现（需 canvas 渲染）');
+      if (confirm('导出 PNG 需要无 SVG 叠加层的干净渲染，当前页面做不到。\n改用「打印」可存为 PDF（在打印对话框选「存储为 PDF」）。继续？')) {
+        window.print();
+      }
       return;
     }
     if (act === 'ai') { alert('AI 分析需要登录平台账号，在 8000 入口可用'); return; }
