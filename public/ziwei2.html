@@ -121,6 +121,7 @@
   .dxrow{display:flex;gap:8px;font-size:11px;color:#9a9a9a;margin-top:3px;flex-wrap:wrap}
   .dxrow b{font-weight:400;color:#cfcfcf}
   .lnline{margin-top:5px;font-size:13px;color:#e6e6e6;letter-spacing:.5px}
+  .nowline{margin-top:2px;font-size:11.5px;color:#8fc8a8;letter-spacing:.5px}
   .tabs{display:flex;gap:6px;margin-top:7px}
   .tabs button{flex:1;background:transparent;border:1px solid #6a6a6a;border-radius:3px;
     color:#cfcfcf;font-size:13px;padding:4px 0;font-family:inherit;cursor:pointer}
@@ -306,14 +307,17 @@
 <script>
 const qs = new URLSearchParams(location.search);
 const API = location.port === '8787' ? '/api/v1' : '/ziwei-api';
+const NOW = new Date();
+const NOW_DATE = iso(NOW);
+const NOW_TI = Math.floor((NOW.getHours() + 1) / 2) % 12;
 const BIRTH = {
-  date: qs.get('date') || '2026-11-30',
-  timeIndex: Number(qs.get('timeIndex') ?? 8),
+  date: qs.get('date') || NOW_DATE,
+  timeIndex: Number(qs.get('timeIndex') ?? NOW_TI),
   gender: qs.get('gender') || '男',
   longitude: qs.get('lon') ? Number(qs.get('lon')) : undefined,
 };
-let TARGET = qs.get('targetDate') || '';
-let TARGET_TI = Number(qs.get('targetTimeIndex') ?? -1);
+let TARGET = qs.get('targetDate') || NOW_DATE;
+let TARGET_TI = Number(qs.get('targetTimeIndex') ?? NOW_TI);
 let SCOPE = qs.get('scope') || 'yearly';
 const SCOPE_PREFIX = { decadal:'大', yearly:'年', monthly:'月', daily:'日', hourly:'时' };
 const SCOPE_NAME = { decadal:'大限', yearly:'流年', monthly:'流月', daily:'流日', hourly:'流时' };
@@ -323,7 +327,8 @@ const ZHI = '子丑寅卯辰巳午未申酉戌亥';
 const HOURS = ['子','丑','寅','卯','辰','巳','午','未','申','酉','戌','亥'];
 const YUE = ['正月','二月','三月','四月','五月','六月','七月','八月','九月','十月','冬月','腊月'];
 const RI = ['初一','初二','初三','初四','初五','初六','初七','初八','初九','初十',
-            '十一','十二','十三','十四','十五','十六','十七','十八','十九','二十'];
+            '十一','十二','十三','十四','十五','十六','十七','十八','十九','二十',
+            '廿一','廿二','廿三','廿四','廿五','廿六','廿七','廿八','廿九','三十'];
 const MUT_CLASS = { 禄:'h-l', 权:'h-q', 科:'h-k', 忌:'h-j' };
 
 const GOLD = new Set(['禄存','天马','左辅','右弼','文昌','文曲','天魁','天钺']);
@@ -591,6 +596,9 @@ function centerHTML(c) {
     '<div class="qiyun">出生后 ' + Math.max(first - 1, 1) + ' 年 起运　·　虚岁起限 ' + first + ' 岁</div>' +
     '<div class="dxrow">' + dxRow + '</div>' +
     '<div class="lnline">流年：' + curYear + ' ' + xz + '年　虚岁 ' + age + ' 岁</div>' +
+    '<div class="nowline">打开时刻：' + NOW_DATE + ' ' +
+      String(NOW.getHours()).padStart(2, '0') + ':' +
+      String(NOW.getMinutes()).padStart(2, '0') + '　' + HOURS[NOW_TI] + '时</div>' +
     '<div class="legend"><span>自化图示</span><b class="c-l">→ 禄</b>' +
       '<b class="c-q">→ 权</b><b class="c-k">→ 科</b><b class="c-j">→ 忌</b></div>' +
     tabsHTML();
@@ -624,7 +632,7 @@ function renderTables(chart, horo) {
   const now = new Date();
   const curYear = TARGET ? Number(TARGET.slice(0, 4)) : now.getFullYear();
   const age = curYear - birthYear + 1;
-  let curDx = dx[0];
+  let curDx = null;
   for (const d of dx) { if (age >= d.from && age <= d.to) { curDx = d; break; } }
   const gzOf = function (y) { return GAN[(y - 4) % 10] + ZHI[(y - 4) % 12]; };
 
@@ -664,8 +672,13 @@ function renderTables(chart, horo) {
   moRow += '</div><div class="more">›</div></div>';
 
   let dayRow = '<div class="trow"><div class="lab">流日</div><div class="track">';
-  for (let d = 1; d <= 10; d += 1) {
-    dayRow += '<div class="tc clk" onclick="jumpDay(' + d + ')">' + RI[d - 1] + '</div>';
+  const dl = (horo && horo.lunarDate) ? lunarParts(horo.lunarDate) : ['', ''];
+  const curDay = RI.indexOf(dl[1]) + 1 || 1;
+  const start = Math.max(1, Math.min(curDay - 4, RI.length - 9));
+  for (let k = 0; k < 10; k += 1) {
+    const d = start + k;
+    dayRow += '<div class="tc clk' + (d === curDay ? ' hi' : '') +
+      '" onclick="jumpDay(' + d + ')">' + (RI[d - 1] || d) + '</div>';
   }
   dayRow += '</div><div class="more">›</div></div>';
 
@@ -693,7 +706,10 @@ const MN2 = {'正':1,'二':2,'三':3,'四':4,'五':5,'六':6,'七':7,'八':8,'�
 const STATE = { chart: null, horo: null, cases: [] };
 let REQ_TOKEN = 0;
 
-function iso(d) { return d.toISOString().slice(0, 10); }
+function iso(d) {
+  const p2 = function (n) { return String(n).padStart(2, '0'); };
+  return d.getFullYear() + '-' + p2(d.getMonth() + 1) + '-' + p2(d.getDate());
+}
 function curTarget() { return TARGET || iso(new Date()); }
 
 function openSheet(id) {
