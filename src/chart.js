@@ -1,7 +1,13 @@
 /**
  * 排盘核心：把 HTTP 参数翻译成 iztro 调用，并对结果做结构化补充。
  */
+import { createRequire } from 'node:module';
 import { astro } from 'iztro';
+
+// lunar-lite 与 lunar-typescript 是 CJS，ESM 里用 createRequire 引入最稳
+const require = createRequire(import.meta.url);
+const lunar = require('lunar-lite');
+const lunarTs = require('lunar-typescript');
 import { badRequest } from './errors.js';
 import {
   hourToTimeIndex,
@@ -345,6 +351,83 @@ function yearsOfRange(ageRange, birthYear, branchToIndex) {
   return out;
 }
 
+const CN_BRANCHES = '子丑寅卯辰巳午未申酉戌亥';
+const PALACE_ORDER = [
+  '命宫', '父母', '福德', '田宅', '官禄', '仆役',
+  '迁移', '疾厄', '财帛', '子女', '夫妻', '兄弟',
+];
+const MONTH_SIHUA = {
+  甲: ['廉贞', '破军', '武曲', '太阳'],
+  乙: ['天机', '天梁', '紫微', '太阴'],
+  丙: ['天同', '天机', '文昌', '廉贞'],
+  丁: ['太阴', '天同', '天机', '巨门'],
+  戊: ['贪狼', '太阴', '右弼', '天机'],
+  己: ['武曲', '贪狼', '天梁', '文曲'],
+  庚: ['太阳', '武曲', '太阴', '天同'],
+  辛: ['巨门', '太阳', '文曲', '文昌'],
+  壬: ['天梁', '紫微', '左辅', '武曲'],
+  癸: ['破军', '巨门', '太阴', '贪狼'],
+};
+
+const fixIndex = (i) => ((i % 12) + 12) % 12;
+
+/**
+ * 一年的十二（或十三）个流月。
+ *
+ * 等价于 iztro 的 monthlyList，但不调 horoscope()：
+ * iztro 每个月都重排一次盘，14 个月就是 14 次；这里只做查表。
+ * 命宫公式见 iztro 注释：「流年地支逆数到生月，再从该宫顺数到生时，为正月所在宫，
+ * 之后每月一宫」；干支用 lunar-lite 按农历口径（iztro 默认 horoscopeDivide='normal'）。
+ */
+function monthsOfYear(chart, year, branchToIndex) {
+  const birth = chart.rawDates.lunarDate;
+  const hourIndex = CN_BRANCHES.indexOf(chart.rawDates.chineseDate.hourly[1]);
+  const leapAdd = birth.isLeap && birth.lunarDay > 15 ? 1 : 0;
+
+  const yearBranch = CN_BRANCHES[(((year - 4) % 12) + 12) % 12];
+  const yearlyIndex = branchToIndex.get(yearBranch);
+  if (yearlyIndex === undefined) return [];
+
+  const { LunarYear } = lunarTs;
+  const periods = [];
+  for (const m of LunarYear.fromYear(year).getMonthsInYear()) {
+    const raw = m.getMonth();
+    const month = Math.abs(raw);
+    const isLeap = raw < 0;
+    const lastDay = m.getDayCount();
+    if (isLeap) {
+      periods.push({ month, isLeap, part: 'first', dayRange: [1, 15] });
+      periods.push({ month, isLeap, part: 'second', dayRange: [16, lastDay] });
+    } else {
+      periods.push({ month, isLeap, part: 'normal', dayRange: [1, lastDay] });
+    }
+  }
+
+  return periods.map((p) => {
+    const targetDay = p.part === 'second' ? 16 : 1;
+    const targetDate = lunar
+      .lunar2solar(`${year}-${p.month}-${targetDay}`, p.isLeap)
+      .toString();
+    const gz = lunar.getHeavenlyStemAndEarthlyBranchBySolarDate(targetDate, hourIndex, {
+      year: 'normal',
+      month: 'normal',
+    });
+    const date = lunar.solar2lunar(targetDate);
+    const dateLeapAdd = date.isLeap && date.lunarDay > 15 ? 1 : 0;
+    const index = fixIndex(
+      yearlyIndex - (birth.lunarMonth + leapAdd) + hourIndex + (date.lunarMonth + dateLeapAdd),
+    );
+    return {
+      index,
+      month: p.month,
+      isLeapMonth: p.isLeap,
+      ganZhi: `${gz.monthly[0]}${gz.monthly[1]}`,
+      dayRange: p.dayRange,
+      mutagen: MONTH_SIHUA[gz.monthly[0]] || [],
+    };
+  });
+}
+
 export function buildTimeline(params) {
   if (!params || typeof params !== 'object') throw badRequest('请求体必须是 JSON 对象');
   assertKnownKeys(params, ['birth', 'year'], '时间轴参数');
@@ -386,21 +469,12 @@ export function buildTimeline(params) {
   try {
     // iztro 在闰月年份会重复返回同一个闰月，这里按「月份 + 是否闰月」去重
     const seen = new Set();
-    months = chart.monthlyList(year)
-      .filter((mo) => {
-        const key = `${mo.month}-${mo.isLeapMonth}`;
-        if (seen.has(key)) return false;
-        seen.add(key);
-        return true;
-      })
-      .map((mo) => ({
-        index: mo.index,
-        month: mo.month,
-        isLeapMonth: mo.isLeapMonth,
-        ganZhi: `${mo.heavenlyStem}${mo.earthlyBranch}`,
-        dayRange: mo.dayRange,
-        mutagen: mo.mutagen,
-      }));
+    months = monthsOfYear(chart, year, branchToIndex).filter((mo) => {
+      const key = `${mo.month}-${mo.isLeapMonth}`;
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    });
   } catch {
     months = [];
   }

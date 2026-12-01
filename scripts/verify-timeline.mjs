@@ -26,6 +26,7 @@ cases.push({ date: '1995-06-15', timeIndex: 6, gender: '男' });
 cases.push({ date: '2005-02-02', timeIndex: 2, gender: '男' });
 
 let yearsChecked = 0;
+let monthsChecked = 0;
 const diffs = [];
 
 for (const c of cases) {
@@ -44,6 +45,41 @@ for (const c of cases) {
     gender: c.gender,
     language: 'zh-CN',
   });
+
+  // 流月逐条比对（含闰月拆分）
+  const mineMonths = payload.timeline.months;
+  const origMonths = a.monthlyList(2026);
+  const seenKey = new Set();
+  const origDedup = origMonths.filter((mo) => {
+    const k = `${mo.month}-${mo.isLeapMonth}`;
+    if (seenKey.has(k)) return false;
+    seenKey.add(k);
+    return true;
+  });
+  if (mineMonths.length !== origDedup.length) {
+    diffs.push({ case: c, issue: `流月长度 ${mineMonths.length} vs ${origDedup.length}` });
+  } else {
+    for (let k = 0; k < origDedup.length; k += 1) {
+      const o = origDedup[k];
+      const m = mineMonths[k];
+      monthsChecked += 1;
+      if (
+        m.index !== o.index ||
+        m.month !== o.month ||
+        m.isLeapMonth !== o.isLeapMonth ||
+        m.ganZhi !== `${o.heavenlyStem}${o.earthlyBranch}` ||
+        JSON.stringify(m.mutagen) !== JSON.stringify(o.mutagen)
+      ) {
+        diffs.push({
+          case: c,
+          month: o.month,
+          isLeap: o.isLeapMonth,
+          expect: { index: o.index, gz: `${o.heavenlyStem}${o.earthlyBranch}`, mut: o.mutagen },
+          got: m,
+        });
+      }
+    }
+  }
 
   const decadals = payload.timeline.decadals;
   for (let i = 0; i < decadals.length; i += 1) {
@@ -75,7 +111,7 @@ for (const c of cases) {
   }
 }
 
-console.log(`盘数 ${cases.length}，比对流年 ${yearsChecked} 个`);
+console.log(`盘数 ${cases.length}，比对流年 ${yearsChecked} 个、流月 ${monthsChecked} 个`);
 if (diffs.length) {
   console.log(`✗ ${diffs.length} 处不一致，前 3 条：`);
   diffs.slice(0, 3).forEach((d) => console.log(JSON.stringify(d)));
