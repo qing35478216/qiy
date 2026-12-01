@@ -8,6 +8,7 @@ use crate::calendar::{
     BRANCHES, TIGER,
 };
 use crate::data_gen::{BRIGHTNESS, MUTAGEN, NAMES};
+use crate::miao_gen::{MIAO, MIAO_MINOR};
 use std::collections::HashMap;
 use std::sync::OnceLock;
 
@@ -22,6 +23,12 @@ fn names() -> &'static HashMap<&'static str, &'static str> {
 pub fn t(key: &'static str) -> &'static str {
     if key.is_empty() {
         return "";
+    }
+    // 原项目里多出来的两颗（盘库有、iztro 没有）
+    for (k, v) in [("fujie", "副截"), ("fuxun", "副旬")] {
+        if k == key {
+            return v;
+        }
     }
     names().get(key).copied().unwrap_or(key)
 }
@@ -80,6 +87,13 @@ pub const SIHUA: [&str; 4] = ["sihuaLu", "sihuaQuan", "sihuaKe", "sihuaJi"];
 const FIVE_NAMES: [&str; 5] = ["wood3rd", "metal4th", "water2nd", "fire6th", "earth5th"];
 const FIVE_VALUES: [u8; 5] = [3, 4, 2, 6, 5];
 
+/// 安星口径。Wenmo = 盘库/文墨天机那套，Iztro = 原来的 iztro 表。
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum School {
+    Wenmo,
+    Iztro,
+}
+
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Alg {
     Default,
@@ -100,6 +114,7 @@ pub enum DayDivide {
 
 #[derive(Clone, Copy, Debug)]
 pub struct Config {
+    pub school: School,
     pub algorithm: Alg,
     pub year_divide: Divide,
     pub horoscope_divide: Divide,
@@ -110,6 +125,7 @@ pub struct Config {
 impl Default for Config {
     fn default() -> Self {
         Config {
+            school: School::Wenmo,
             algorithm: Alg::Default,
             year_divide: Divide::Normal,
             horoscope_divide: Divide::Normal,
@@ -152,8 +168,8 @@ impl Star {
             mutagen: None,
         }
     }
-    fn with_bright(mut self, palace: usize) -> Self {
-        self.brightness = Some(brightness(self.key, palace));
+    fn with_bright(mut self, palace: usize, school: School) -> Self {
+        self.brightness = Some(brightness(self.key, palace, school));
         self
     }
     fn with_mutagen(mut self, year_stem: u8) -> Self {
@@ -162,13 +178,33 @@ impl Star {
     }
 }
 
-pub fn brightness(star: &str, palace: usize) -> &'static str {
-    for (key, arr) in BRIGHTNESS {
-        if *key == star {
-            return arr[fix12(palace as i32)];
+pub fn brightness(star: &'static str, palace: usize, school: School) -> &'static str {
+    match school {
+        School::Iztro => {
+            for (key, arr) in BRIGHTNESS {
+                if *key == star {
+                    return arr[fix12(palace as i32)];
+                }
+            }
+            ""
+        }
+        School::Wenmo => {
+            // 文墨/盘库口径：表按「星名 + 宫位」，小星只填观测到的格子
+            let zh = t(star);
+            if let Some((_, arr)) = MIAO.iter().find(|(name, _)| *name == zh) {
+                return arr[fix12(palace as i32)];
+            }
+            if let Some((_, cells)) = MIAO_MINOR.iter().find(|(name, _)| *name == zh) {
+                let idx = fix12(palace as i32) as u8;
+                return cells
+                    .iter()
+                    .find(|(i, _)| *i == idx)
+                    .map(|(_, v)| *v)
+                    .unwrap_or("");
+            }
+            ""
         }
     }
-    ""
 }
 
 pub fn mutagen(star: &str, year_stem: u8) -> &'static str {
@@ -754,14 +790,14 @@ pub fn build(solar: Solar, time_index: u8, gender: Gender, fix_leap: bool, cfg: 
             continue;
         }
         let idx = fix12(start.ziwei - i as i32);
-        major[idx].push(Star::new(key, "major", "origin").with_bright(idx).with_mutagen(year_stem));
+        major[idx].push(Star::new(key, "major", "origin").with_bright(idx, cfg.school).with_mutagen(year_stem));
     }
     for (i, key) in TIANFU_GROUP.iter().enumerate() {
         if key.is_empty() {
             continue;
         }
         let idx = fix12(start.tianfu + i as i32);
-        major[idx].push(Star::new(key, "major", "origin").with_bright(idx).with_mutagen(year_stem));
+        major[idx].push(Star::new(key, "major", "origin").with_bright(idx, cfg.school).with_mutagen(year_stem));
     }
 
     // --- 辅星 ---
@@ -791,7 +827,7 @@ pub fn build(solar: Solar, time_index: u8, gender: Gender, fix_leap: bool, cfg: 
     ];
     for (idx, key, kind, with_mutagen) in simple_minor {
         let i = fix12(idx);
-        let mut star = Star::new(key, kind, "origin").with_bright(i);
+        let mut star = Star::new(key, kind, "origin").with_bright(i, cfg.school);
         if with_mutagen {
             star = star.with_mutagen(year_stem);
         }
@@ -813,56 +849,124 @@ pub fn build(solar: Solar, time_index: u8, gender: Gender, fix_leap: bool, cfg: 
     let (hongluan, tianxi) = luan_xi(year_branch);
     let (suiqian, jiangqian) = yearly12(horo_year.branch, cfg.algorithm);
 
-    let mut push = |idx: i32, key: &'static str, kind: &'static str| {
-        adj[fix12(idx)].push(Star::new(key, kind, "origin"));
-    };
-    push(hongluan, "hongluan", "flower");
-    push(tianxi, "tianxi", "flower");
-    push(mi.tianyao, "tianyao", "flower");
-    push(yi.xianchi, "xianchi", "flower");
-    push(mi.yuejie, "jieshen", "helper");
-    push(santai, "santai", "adjective");
-    push(bazuo, "bazuo", "adjective");
-    push(enguang, "engguang", "adjective");
-    push(tiangui, "tiangui", "adjective");
-    push(yi.longchi, "longchi", "adjective");
-    push(yi.fengge, "fengge", "adjective");
-    push(yi.tiancai, "tiancai", "adjective");
-    push(yi.tianshou, "tianshou", "adjective");
-    push(taifu, "taifu", "adjective");
-    push(fenggao, "fenggao", "adjective");
-    push(mi.tianwu, "tianwu", "adjective");
-    push(yi.huagai, "huagai", "adjective");
-    push(yi.tianguan, "tianguan", "adjective");
-    push(yi.tianfu, "tianfu", "adjective");
-    push(yi.tianchu, "tianchu", "adjective");
-    push(mi.tianyue, "tianyue", "adjective");
-    push(yi.tiande, "tiande", "adjective");
-    push(yi.yuede, "yuede", "adjective");
-    push(yi.tiankong, "tiankong", "adjective");
-    push(yi.xunkong, "xunkong", "adjective");
-    if cfg.algorithm != Alg::Zhongzhou {
-        push(yi.jielu, "jielu", "adjective");
-        push(yi.kongwang, "kongwang", "adjective");
-    } else {
-        if let Some(pos) = suiqian.iter().position(|k| *k == "longde") {
-            push(pos as i32, "longde", "adjective");
+    // 文墨口径里这几颗按「年支」安，iztro 按月安，两套都留着
+    const JIESHEN_YB: [i32; 12] = [6, 8, 2, 10, 6, 8, 2, 10, 6, 8, 2, 10];
+    const YINSHA_YB: [i32; 12] = [4, 1, 2, 10, 4, 1, 2, 10, 4, 1, 2, 10];
+    const TIANWU_YB: [i32; 12] = [11, 8, 2, 11, 11, 8, 2, 11, 11, 8, 2, 11];
+    const DAHAO_YB: [i32; 12] = [3, 2, 5, 8, 3, 2, 5, 8, 3, 2, 5, 8];
+    const JIESHA_YB: [i32; 12] = [5, 2, 11, 8, 5, 2, 11, 8, 5, 2, 11, 8];
+    // 年干 -> （截空, 副截），阴干互换
+    // 天官：文墨口径与 iztro 表在后四干不同（庚戌 辛申 壬午 癸午）
+    const TIANGUAN_WENMO: [i32; 10] = [7, 4, 5, 2, 3, 9, 10, 8, 6, 6];
+    const JIEKONG_STEM: [(i32, i32); 10] = [
+        (8, 9), (6, 7), (4, 5), (2, 3), (0, 1), (8, 9), (6, 7), (4, 5), (2, 3), (0, 1),
+    ];
+
+    let mut adj_list: Vec<(i32, &'static str, &'static str)> = Vec::with_capacity(48);
+    let wenmo = cfg.school == School::Wenmo;
+    let yb = year_branch as usize;
+    // 下面几张表存的是「地支序号（子=0）」，输出要的是「宫位序号（寅=0）」
+    let zb = |branch: i32| fix12(branch - 2) as i32;
+
+    // 解神：文墨按年支，iztro 按月解
+    let jieshen_idx = if wenmo { zb(JIESHEN_YB[yb]) } else { mi.yuejie };
+    let tianwu_idx = if wenmo { zb(TIANWU_YB[yb]) } else { mi.tianwu };
+    let yinsha_idx = if wenmo { zb(YINSHA_YB[yb]) } else { mi.yinsha };
+    let feilian_idx = if wenmo { zb(8 + yb as i32) } else { yi.feilian };
+
+    adj_list.push((hongluan, "hongluan", "flower"));
+    adj_list.push((tianxi, "tianxi", "flower"));
+    adj_list.push((mi.tianyao, "tianyao", "flower"));
+    adj_list.push((yi.xianchi, "xianchi", "flower"));
+    adj_list.push((jieshen_idx, "jieshen", "helper"));
+    adj_list.push((santai, "santai", "adjective"));
+    adj_list.push((bazuo, "bazuo", "adjective"));
+    adj_list.push((enguang, "engguang", "adjective"));
+    adj_list.push((tiangui, "tiangui", "adjective"));
+    adj_list.push((yi.longchi, "longchi", "adjective"));
+    adj_list.push((yi.fengge, "fengge", "adjective"));
+    adj_list.push((yi.tiancai, "tiancai", "adjective"));
+    adj_list.push((yi.tianshou, "tianshou", "adjective"));
+    adj_list.push((taifu, "taifu", "adjective"));
+    adj_list.push((fenggao, "fenggao", "adjective"));
+    adj_list.push((tianwu_idx, "tianwu", "adjective"));
+    adj_list.push((yi.huagai, "huagai", "adjective"));
+    adj_list.push((if wenmo { zb(TIANGUAN_WENMO[year_stem as usize]) } else { yi.tianguan }, "tianguan", "adjective"));
+    adj_list.push((yi.tianfu, "tianfu", "adjective"));
+    adj_list.push((yi.tianchu, "tianchu", "adjective"));
+    adj_list.push((mi.tianyue, "tianyue", "adjective"));
+    adj_list.push((yi.tiande, "tiande", "adjective"));
+    adj_list.push((yi.yuede, "yuede", "adjective"));
+    adj_list.push((yi.tiankong, "tiankong", "adjective"));
+
+    if wenmo {
+        // 截空 / 副截 / 旬空 / 副旬：阳干顺、阴干逆（与原项目一致）
+        let yang = year_stem % 2 == 0;
+        let (jk_a, jk_b) = JIEKONG_STEM[year_stem as usize];
+        let (jk1, jk2) = if yang { (jk_a, jk_b) } else { (jk_b, jk_a) };
+        adj_list.push((zb(jk1), "jiekong", "adjective"));
+        adj_list.push((zb(jk2), "fujie", "adjective"));
+
+        // 年干支所在旬的空亡
+        let mut gz_index = 0usize;
+        for i in 0..60usize {
+            if i % 10 == year_stem as usize && i % 12 == year_branch as usize {
+                gz_index = i;
+                break;
+            }
         }
-        push(yi.jiekong, "jiekong", "adjective");
-        push(yi.jiesha_adj, "jieshaAdj", "adjective");
-        push(yi.dahao_adj, "dahao", "adjective");
+        let head_zhi = (gz_index - gz_index % 10) % 12;
+        let (xk_a, xk_b) = (
+            fix12(head_zhi as i32 + 10) as i32,
+            fix12(head_zhi as i32 + 11) as i32,
+        );
+        let (xk1, xk2) = if yang { (xk_a, xk_b) } else { (xk_b, xk_a) };
+        adj_list.push((zb(xk1), "xunkong", "adjective"));
+        adj_list.push((zb(xk2), "fuxun", "adjective"));
+
+        // 这三颗盘库在宫内也会列
+        adj_list.push((zb(DAHAO_YB[yb]), "dahao", "adjective"));
+        adj_list.push((zb(yb as i32 + 7), "longde", "adjective"));
+        adj_list.push((zb(JIESHA_YB[yb]), "jiesha", "adjective"));
+    } else {
+        adj_list.push((yi.xunkong, "xunkong", "adjective"));
+        if cfg.algorithm != Alg::Zhongzhou {
+            adj_list.push((yi.jielu, "jielu", "adjective"));
+            adj_list.push((yi.kongwang, "kongwang", "adjective"));
+        } else {
+            if let Some(pos) = suiqian.iter().position(|k| *k == "longde") {
+                adj_list.push((pos as i32, "longde", "adjective"));
+            }
+            adj_list.push((yi.jiekong, "jiekong", "adjective"));
+            adj_list.push((yi.jiesha_adj, "jieshaAdj", "adjective"));
+            adj_list.push((yi.dahao_adj, "dahao", "adjective"));
+        }
     }
-    push(yi.guchen, "guchen", "adjective");
-    push(yi.guasu, "guasu", "adjective");
-    push(yi.feilian, "feilian", "adjective");
-    push(yi.posui, "posui", "adjective");
-    push(mi.tianxing, "tianxing", "adjective");
-    push(mi.yinsha, "yinsha", "adjective");
-    push(yi.tianku, "tianku", "adjective");
-    push(yi.tianxu, "tianxu", "adjective");
-    push(yi.tianshi, "tianshi", "adjective");
-    push(yi.tianshang, "tianshang", "adjective");
-    push(yi.nianjie, "nianjie", "helper");
+
+    adj_list.push((yi.guchen, "guchen", "adjective"));
+    adj_list.push((yi.guasu, "guasu", "adjective"));
+    adj_list.push((feilian_idx, "feilian", "adjective"));
+    adj_list.push((yi.posui, "posui", "adjective"));
+    adj_list.push((mi.tianxing, "tianxing", "adjective"));
+    adj_list.push((yinsha_idx, "yinsha", "adjective"));
+    adj_list.push((yi.tianku, "tianku", "adjective"));
+    adj_list.push((yi.tianxu, "tianxu", "adjective"));
+    adj_list.push((yi.tianshi, "tianshi", "adjective"));
+    adj_list.push((yi.tianshang, "tianshang", "adjective"));
+    adj_list.push((yi.nianjie, "nianjie", "helper"));
+
+    for (idx, key, kind) in adj_list {
+        let i = fix12(idx);
+        let mut star = Star::new(key, kind, "origin");
+        if wenmo {
+            // 小星庙旺：只标观测到的格子，没有就不带标签
+            let b = brightness(key, i, cfg.school);
+            if !b.is_empty() {
+                star.brightness = Some(b);
+            }
+        }
+        adj[i].push(star);
+    }
 
     // --- 大限 / 小限 ---
     let five = five_value(five_elements_of(sb.soul_stem, sb.soul_branch));

@@ -4,6 +4,7 @@ mod corpus;
 mod data_gen;
 mod horoscope;
 mod json;
+mod miao_gen;
 mod render;
 mod server;
 mod text;
@@ -11,7 +12,7 @@ mod tst;
 mod timeline;
 
 use calendar::{Divide, Solar};
-use chart::{AgeDivide, Alg, Config, DayDivide, Gender};
+use chart::{AgeDivide, Alg, Config, DayDivide, Gender, School};
 use serde_json::{json, Map, Value};
 use std::io::Read;
 use std::sync::OnceLock;
@@ -44,6 +45,11 @@ fn cfg_of(v: &Value) -> Config {
     let get = |k: &str| arg_str(v, k);
     if get("algorithm").as_deref() == Some("zhongzhou") {
         cfg.algorithm = Alg::Zhongzhou;
+    }
+    // 口径：默认文墨（与盘库一致），ZIWEI_SCHOOL=iztro 可切回原 iztro 表做回归
+    let school = get("school").or_else(|| std::env::var("ZIWEI_SCHOOL").ok());
+    if school.as_deref() == Some("iztro") {
+        cfg.school = School::Iztro;
     }
     if get("yearDivide").as_deref() == Some("exact") {
         cfg.year_divide = Divide::Exact;

@@ -76,7 +76,8 @@ cases.push({ date: '2024-02-04', timeIndex: 0, gender: '男', yearDivide: 'exact
 // ---------------- 跑 Rust ----------------
 function runBatch(items) {
   return new Promise((resolve, reject) => {
-    const child = spawn(BIN, ['batch'], { stdio: ['pipe', 'pipe', 'inherit'] });
+    // 默认口径已切成文墨（与盘库一致），回归测试要显式切回 iztro 表
+    const child = spawn(BIN, ['batch'], { stdio: ['pipe', 'pipe', 'inherit'], env: { ...process.env, ZIWEI_SCHOOL: 'iztro' } });
     // 必须按 utf8 解码，否则多字节汉字会在 chunk 边界被截断成乱码
     child.stdout.setEncoding('utf8');
     let out = '';

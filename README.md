@@ -47,6 +47,23 @@ POST /api/v1/panel  {"date":"2005-02-02","timeIndex":2,"gender":"男"}
 
 盘库由 `ziwei` 项目的 `corpus.py` 生成，这里是它的副本（`npm run sync:corpus` 同步）。
 
+### 安星口径
+
+内核默认走 **wenmo** 口径（与盘库/文墨天机一致）：庙旺表、天官、解神、天巫、阴煞、蜚廉、
+截空/副截/旬空/副旬都按那一套，小星庙旺只标实盘观测到的 131 格。
+
+```
+ZIWEI_SCHOOL=iztro npm start:rust   # 切回原 iztro 表（对拍/回归用）
+```
+
+两套口径的差异仅限于庙旺与小星安法，**宫位、命宫、五行局、十四主星位置、四化完全一致**。
+验收：
+
+```
+node scripts/diff-corpus.mjs 300   # 对盘库逐宫比对（主星/辅星/小星 + 庙旺）
+node scripts/diff-rust.mjs 200     # 对 iztro 参考实现（自动切 iztro 口径）
+```
+
 > **注意**：LaunchAgent 读不了 `~/Documents`（macOS TCC 会静默阻塞 syscall），
 > 所以盘库必须放在项目目录内，`CORPUS_DIR` 已在 plist 里指过来。
 

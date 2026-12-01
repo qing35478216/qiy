@@ -17,7 +17,8 @@
     "start:rust": "bin/ziwei serve",
     "test:diff": "node scripts/diff-rust.mjs 200",
     "test:diff:full": "node scripts/diff-rust.mjs 800",
-    "sync:corpus": "rsync -a --delete /Users/qiy/Documents/work/homebrew/ziwei/data/corpus/ data/corpus/ && echo '盘库已同步'"
+    "sync:corpus": "rsync -a --delete /Users/qiy/Documents/work/homebrew/ziwei/data/corpus/ data/corpus/ && echo '盘库已同步'",
+    "test:corpus": "node scripts/diff-corpus.mjs 300"
   },
   "engines": {
     "node": ">=18"
