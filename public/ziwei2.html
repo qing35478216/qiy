@@ -50,6 +50,10 @@
   .cell.on{background:#333;box-shadow:inset 0 0 0 2px #4ade80}
   .cell.compact .s{font-size:16px;width:1.1em}
   .cell.compact .s em{display:none}
+  .cell.compact .dxbig{align-self:flex-end;margin-right:1px;font-size:15px}
+  .sideinfo{position:absolute;left:3px;top:50%;transform:translateY(-50%);
+    display:flex;flex-direction:column;gap:1px;font-size:10px;line-height:1.25;
+    color:#dcdcdc;letter-spacing:.5px;pointer-events:none}
 
   /* 星曜竖列 */
   .stars{display:flex;gap:0;align-items:flex-start;flex-wrap:nowrap;overflow:hidden}
@@ -601,6 +605,11 @@ function renderGrid(chart, horo) {
   grid.appendChild(fx);
 }
 
+function birthYearOf(chart) {
+  return (chart && chart.rawDates && chart.rawDates.lunarDate
+    && chart.rawDates.lunarDate.lunarYear) || Number(String((chart || {}).solarDate || '').slice(0, 4));
+}
+
 function cellHTML(p, horo) {
   if (!p) return '';
   const idx = p.index;
@@ -639,11 +648,29 @@ function cellHTML(p, horo) {
     });
   }
 
-  const tline = (horo && horo[SCOPE] && horo[SCOPE].index === idx && TARGET_LINE)
-    ? '<div class="tline">' + TARGET_LINE + '</div>' : '';
+  const tline = (!STATE.compact && horo && horo[SCOPE] && horo[SCOPE].index === idx
+    && TARGET_LINE) ? '<div class="tline">' + TARGET_LINE + '</div>' : '';
+
+  /* 左侧三行：该宫作为流年命宫的首个虚岁 / 对应公历年 / 那年大限盘里的宫名 */
+  let side = '';
+  if (STATE.compact) {
+    const year = birthYearOf(chart) + first - 1;
+    let dxName = '';
+    const dx = (chart.palaces || []).filter(function (x) {
+      const r = x.decadal && x.decadal.range;
+      return r && first >= r[0] && first <= r[1];
+    })[0];
+    if (dx) {
+      const NAMES = ['命','兄','夫','子','财','疾','迁','交','官','田','福','父'];
+      const dz = ZHI.indexOf(dx.earthlyBranch);
+      dxName = '大' + NAMES[((dz - pi + 12) % 12)];
+    }
+    side = '<div class="sideinfo"><span>' + first + '岁</span><span>' + year + '</span>' +
+      (dxName ? '<span>' + dxName + '</span>' : '') + '</div>';
+  }
 
   return '<div class="stars">' + stars + '</div>' +
-    tline +
+    tline + side +
     '<div class="mid">' +
       (STATE.compact ? '' :
         '<div class="ages">流年: ' + ln + '</div>' +
