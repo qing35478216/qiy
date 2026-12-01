@@ -184,6 +184,32 @@ impl Server {
                 Err(e) => reply(Err(e)),
             },
             ("POST", "/api/v1/horoscope") => reply(cmd_horoscope(&body_json())),
+            // 一次往返把本命盘与运限都给前端：省掉两次请求与重复的排盘计算。
+            ("POST", "/api/v1/view") => {
+                let p = body_json();
+                let birth = p.get("birth").cloned().unwrap_or_else(|| {
+                    json!({
+                        "date": p.get("date").cloned().unwrap_or(Value::Null),
+                        "timeIndex": p.get("timeIndex").cloned().unwrap_or(json!(0)),
+                        "gender": p.get("gender").cloned().unwrap_or(json!("男")),
+                    })
+                });
+                let target = p.get("targetDate").cloned().unwrap_or_else(|| json!(today()));
+                let ti = p.get("targetTimeIndex").cloned().unwrap_or(json!(0));
+                let chart = match cmd_chart(&birth) {
+                    Ok(v) => v.get("chart").cloned().unwrap_or(Value::Null),
+                    Err(e) => return reply(Err(e)),
+                };
+                let horo = cmd_horoscope(&json!({
+                    "birth": birth,
+                    "targetDate": target,
+                    "targetTimeIndex": ti,
+                }))
+                .ok()
+                .and_then(|h| h.get("horoscope").cloned())
+                .unwrap_or(Value::Null);
+                reply(Ok(json!({ "ok": true, "chart": chart, "horoscope": horo })))
+            }
             ("POST", "/api/v1/timeline") => reply(cmd_timeline(&body_json())),
             ("POST", "/api/v1/text") => reply(cmd_text(&body_json())),
             ("GET", "/api/v1/text") => reply(cmd_text(&json!({ "birth": q_value }))),

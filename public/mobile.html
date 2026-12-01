@@ -774,7 +774,7 @@ body {
 /* 流光只在原线条上跑，不新增任何图形，绝不会盖到宫位文字 */
 .si-flow {
   fill: none; stroke-width: 2.6; stroke-linecap: round; stroke-opacity: .95;
-  stroke-dasharray: .12 .88; pointer-events: none;
+  stroke-dasharray: .16 .84; pointer-events: none;
   animation: siFlow 2.2s ease-in-out infinite alternate backwards;
 }
 @keyframes siFlow {
@@ -1795,15 +1795,13 @@ function drawSihua(idx, stemOverride, sourceIdxOverride) {
   const layer = document.getElementById('si-layer');
   if (!stars || !layer) return;
 
-  const LR = 140;
+  // 四条线走「中宫之外、宫位文字之内」的同心环带（半径 62~107）。
+  // 起点/终点各对准源宫与目标宫的方向，但都落在空白环里，整条流光不碰文字。
+  const RADII = [78, 86, 94, 102];
   const srcDeg = BRANCH_DEG[p.earthlyBranch] || 0;
-  // 禄权科忌各走一条：起点沿切线错开，曲率也错开，避免相邻宫位的线粘在一起
-  const CURVE = [0.16, 0.36, 0.56, 0.28];
-  const OFFSET = [-11, -3, 4, 12];
-  const tang = (deg, offset) => {
+  const at = (deg, radius) => {
     const a = (deg - 90) * Math.PI / 180;
-    const rx = Math.cos(a), ry = Math.sin(a);
-    return [200 + LR * rx - ry * offset, 200 + LR * ry + rx * offset];
+    return [200 + radius * Math.cos(a), 200 + radius * Math.sin(a)];
   };
   let html = '';
 
@@ -1819,14 +1817,15 @@ function drawSihua(idx, stemOverride, sourceIdxOverride) {
     // 自化（飞回本宫）不画线，只圈星，避免线绕成一团
     if (target.index === srcIdx) return;
 
-    const from = tang(srcDeg, OFFSET[i]);
     const tDeg = BRANCH_DEG[target.earthlyBranch] || 0;
-    const to = tang(tDeg, OFFSET[i]);
-    const mx = (from[0] + to[0]) / 2;
-    const my = (from[1] + to[1]) / 2;
-    const cx = 200 + (mx - 200) * CURVE[i];
-    const cy = 200 + (my - 200) * CURVE[i];
-    const d = `M ${from[0].toFixed(1)} ${from[1].toFixed(1)} Q ${cx.toFixed(1)} ${cy.toFixed(1)} ${to[0].toFixed(1)} ${to[1].toFixed(1)}`;
+    // 沿环带走同心圆弧：四条线半径各差 5px，平行不缠绕，也不会被中宫截断
+    const diff = ((tDeg - srcDeg + 540) % 360) - 180;
+    const steps = 28;
+    const pts = [];
+    for (let k = 0; k <= steps; k += 1) {
+      pts.push(at(srcDeg + diff * k / steps, RADII[i]));
+    }
+    const d = 'M ' + pts.map((q) => `${q[0].toFixed(1)} ${q[1].toFixed(1)}`).join(' L ');
     html += `<path class="si-line" d="${d}" stroke="${color}" pathLength="1"
                style="animation-delay:${(i * 0.16).toFixed(2)}s" />`;
     html += `<path class="si-flow" d="${d}" stroke="${color}" pathLength="1"
