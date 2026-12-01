@@ -6,7 +6,7 @@
 <title>紫微斗數 · 起盘</title>
 <style>
 :root {
-  --bg: #0A0910;
+  --bg: #06050B;
   --bg-soft: #12101A;
   --card: rgba(255,255,255,.035);
   --card-line: rgba(255,255,255,.075);
@@ -41,7 +41,10 @@ body {
 .phone {
   position: relative;
   width: 390px; height: 844px;
-  background: linear-gradient(165deg, #14101F 0%, #0A0910 48%, #0D0A16 100%);
+  background:
+    radial-gradient(ellipse 70% 45% at 12% 6%, rgba(96,78,150,.16), transparent 68%),
+    radial-gradient(ellipse 65% 42% at 88% 78%, rgba(48,84,128,.13), transparent 68%),
+    linear-gradient(165deg, #100D1C 0%, #07060E 48%, #0B0917 100%);
   border: 1px solid rgba(255,255,255,.08);
   border-radius: 44px;
   overflow: hidden;
@@ -69,11 +72,35 @@ body {
   100% { opacity: 0; translate: 0 0; }
 }
 
+/* 星云柔光（静态，极淡） */
+.nebula {
+  position: absolute; inset: -22%; z-index: 0; pointer-events: none;
+  background:
+    radial-gradient(ellipse 42% 30% at 24% 20%, rgba(118,92,172,.15), transparent 72%),
+    radial-gradient(ellipse 38% 26% at 76% 66%, rgba(62,102,146,.13), transparent 72%),
+    radial-gradient(ellipse 34% 22% at 52% 96%, rgba(158,106,148,.07), transparent 72%);
+  filter: blur(30px); opacity: .72;
+}
+
 /* 星空粒子 */
 .starfield { position: absolute; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; }
-.starfield i {
-  position: absolute; border-radius: 50%; background: #E8CE93;
+.starfield i { position: absolute; border-radius: 50%; }
+/* 亮星的十字星芒 */
+.starfield i.bright::before,
+.starfield i.bright::after {
+  content: ''; position: absolute; left: 50%; top: 50%;
+  background: currentColor; transform: translate(-50%,-50%); opacity: .62;
 }
+.starfield i.bright::before { width: 1px; height: 12px; }
+.starfield i.bright::after { width: 12px; height: 1px; }
+.starfield i.bright { filter: drop-shadow(0 0 4px currentColor); }
+/* 抽象星座连线，只做背景织理 */
+.constellations { position: absolute; inset: 0; width: 100%; height: 100%; }
+.constellations polyline {
+  fill: none; stroke: rgba(203,193,232,.11); stroke-width: .6;
+  vector-effect: non-scaling-stroke;
+}
+.constellations circle { fill: rgba(232,222,247,.16); }
 
 /* 状态栏 */
 .statusbar {
@@ -503,7 +530,7 @@ body {
 }
 .wheel-wrap::before {
   content: ''; position: absolute; inset: 8%; border-radius: 50%;
-  background: radial-gradient(circle, rgba(217,184,106,.08), rgba(196,128,106,.04) 45%, transparent 68%);
+  background: radial-gradient(circle, rgba(217,184,106,.09), rgba(120,100,168,.07) 45%, transparent 68%);
   filter: blur(16px); pointer-events: none;
   opacity: .9;
 }
@@ -540,6 +567,12 @@ body {
 .wheel-svg .ring { fill: none; stroke: rgba(201,162,39,.2); stroke-width: 1; }
 .wheel-svg .ring.outer { stroke: rgba(201,162,39,.3); }
 .wheel-svg .ring.inner { stroke: rgba(201,162,39,.36); stroke-dasharray: 2 3; }
+.wheel-svg .ring.zodiac-band { stroke: rgba(217,184,106,.035); stroke-width: 12; }
+.wheel-svg .ring.zodiac { stroke: rgba(217,184,106,.16); stroke-width: .7; }
+.wheel-svg .ring.zodiac-dots { stroke: rgba(233,222,196,.22); stroke-width: 1.3; stroke-dasharray: .5 7; }
+.wheel-svg .ring.core-halo { stroke: rgba(217,184,106,.2); stroke-width: .8; stroke-dasharray: 2 4; }
+.wheel-svg .zmark { fill: rgba(233,206,147,.42); }
+.wheel-svg .cstar { stroke: rgba(233,206,147,.38); stroke-width: .8; fill: none; }
 .wheel-svg .tick { stroke: rgba(201,162,39,.45); stroke-width: .8; }
 .wheel-svg .decor { transform-origin: 200px 200px; }
 .wheel-svg .link {
@@ -847,6 +880,7 @@ body {
 </head>
 <body>
 <div class="phone">
+  <div class="nebula"></div>
   <div class="starfield" id="starfield"></div>
   <div class="meteor" style="top:18%;left:-15%"></div>
   <div class="meteor m2"></div>
@@ -1410,6 +1444,18 @@ function renderMiniBoard() {
     trineLink = `<path class="link" d="M ${pts.map((p) => `${p[0].toFixed(1)} ${p[1].toFixed(1)}`).join(' L ')} Z" />`;
   }
 
+  // 黄道式分界菱形：半径 178 在宫位文字区（107~173）之外，不压字
+  const zmarks = Array.from({ length: 12 }, (_, i) => {
+    const [x, y] = polar(CX, CY, 178, i * 30 + 15);
+    return `<path class="zmark" d="M ${x.toFixed(1)} ${(y - 3.2).toFixed(1)} l 2.4 3.2 l -2.4 3.2 l -2.4 -3.2 Z" />`;
+  }).join('');
+
+  // 中宫外缘四向小星芒，像占星盘的中心标记
+  const coreStars = [0, 90, 180, 270].map((deg) => {
+    const [x, y] = polar(CX, CY, 68, deg);
+    return `<path class="cstar" d="M ${x.toFixed(1)} ${(y - 3).toFixed(1)} L ${x.toFixed(1)} ${(y + 3).toFixed(1)} M ${(x - 3).toFixed(1)} ${y.toFixed(1)} L ${(x + 3).toFixed(1)} ${y.toFixed(1)}" />`;
+  }).join('');
+
   const ticks = Array.from({ length: 24 }, (_, i) => {
     const [x1, y1] = polar(CX, CY, 190, i * 15);
     const [x2, y2] = polar(CX, CY, i % 2 === 0 ? 197 : 194, i * 15);
@@ -1465,9 +1511,15 @@ function renderMiniBoard() {
       ${bodyLink}
       <g id="si-layer"></g>
       <circle class="ring outer" cx="200" cy="200" r="190" />
+      <circle class="ring zodiac-band" cx="200" cy="200" r="184" />
+      <circle class="ring zodiac" cx="200" cy="200" r="178" />
+      <circle class="ring zodiac-dots" cx="200" cy="200" r="184" />
+      <g class="zodiac-marks">${zmarks}</g>
       <g class="decor">${ticks}</g>
       <g class="decor reverse">${ticks}</g>
       <circle class="ring inner" cx="200" cy="200" r="62" />
+      <circle class="ring core-halo" cx="200" cy="200" r="68" />
+      <g class="core-stars">${coreStars}</g>
     </svg>
     ${labels}
     ${center}
@@ -2425,15 +2477,37 @@ async function askAI(preset) {
 
 function initStarfield() {
   const box = $('starfield');
-  let out = '';
-  for (let i = 0; i < 34; i += 1) {
-    const x = (Math.random() * 100).toFixed(1);
-    const y = (Math.random() * 100).toFixed(1);
-    const size = (0.8 + Math.random() * 1.8).toFixed(1);
-    const op = (0.22 + Math.random() * 0.5).toFixed(2);
-    const color = i % 5 === 0 ? '#C9997E' : '#E8CE93';
-    out += `<i style="left:${x}%;top:${y}%;width:${size}px;height:${size}px;background:${color};opacity:${op}"></i>`;
-  }
+  // 固定的几组抽象星座，只作背景织理，不随刷新乱跳
+  const GROUPS = [
+    [[7,13],[13,9],[19,15],[25,11],[21,21]],
+    [[71,7],[78,13],[86,10],[90,18]],
+    [[5,57],[12,62],[9,70],[16,75]],
+    [[79,61],[86,57],[92,65],[88,74]],
+    [[43,5],[48,10],[54,7]],
+  ];
+  let out = '<svg class="constellations" viewBox="0 0 100 100" preserveAspectRatio="none">';
+  GROUPS.forEach((pts) => {
+    out += `<polyline points="${pts.map((q) => q.join(',')).join(' ')}" />`;
+    pts.forEach((q) => { out += `<circle cx="${q[0]}" cy="${q[1]}" r=".34" />`; });
+  });
+  out += '</svg>';
+
+  // 三层星点：远景微尘 / 中景星 / 少量带星芒的亮星
+  const LAYERS = [
+    { n: 96, size: [.6, 1.2], op: [.12, .38], colors: ['#D9D2E8', '#E8CE93', '#BFD2E8'] },
+    { n: 30, size: [1.2, 2.0], op: [.34, .66], colors: ['#E8CE93', '#E6E0F2'] },
+    { n: 8,  size: [2.0, 2.8], op: [.7, .95], colors: ['#FBF5E9', '#EAD6A6'], bright: true },
+  ];
+  LAYERS.forEach((L) => {
+    for (let i = 0; i < L.n; i += 1) {
+      const x = (Math.random() * 100).toFixed(1);
+      const y = (Math.random() * 100).toFixed(1);
+      const sz = (L.size[0] + Math.random() * (L.size[1] - L.size[0])).toFixed(1);
+      const op = (L.op[0] + Math.random() * (L.op[1] - L.op[0])).toFixed(2);
+      const c = L.colors[i % L.colors.length];
+      out += `<i class="${L.bright ? 'bright' : ''}" style="left:${x}%;top:${y}%;width:${sz}px;height:${sz}px;background:${c};color:${c};opacity:${op}"></i>`;
+    }
+  });
   box.innerHTML = out;
 }
 

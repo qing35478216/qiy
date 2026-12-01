@@ -6,166 +6,152 @@
 <title>文墨天机 · 紫微斗数</title>
 <style>
   :root{
-    --panel:#2b2b2b; --line:#6f6f6f; --line2:#4e4e4e;
-    --txt:#ececec;
-    --star-main:#4fc3d9; --star-gold:#e0a020; --star-sha:#dedede;
-    --star-ji:#d6d6d6; --star-xiong:#8f8f8f;
-    --blue:#2f6fd0; --green:#2f7030; --red:#c8342a; --purple:#7a4fbf;
-    --g-wood:#4caf50; --g-fire:#e05252; --g-earth:#e0a030; --g-metal:#e8e8e8; --g-water:#5aa0e8;
+    --dark:#2a2a2a; --line:#d8d8d8; --ink:#3c3c3c; --light:#cfcfcf;
+    --star-main:#4fc3d9; --star-gold:#e0a020; --star-white:#ececec; --star-gray:#8d8d8d;
+    --tag-red:#e00000; --seg:#5a5ad0;
+    --g-wood:#4caf50; --g-fire:#e05252; --g-earth:#e0a030; --g-metal:#efefef; --g-water:#5aa0e8;
   }
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-  html,body{margin:0;padding:0;background:#000;color:var(--txt);
+  html,body{margin:0;padding:0;background:#000;color:#eee;
     font-family:"Source Han Sans SC","Noto Sans SC","PingFang SC","Hiragino Sans GB",
       "Microsoft YaHei","Heiti SC",-apple-system,sans-serif;
-    font-synthesis:none;
-    -webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
-  .app{max-width:820px;margin:0 auto;background:var(--panel);min-height:100vh;
+    font-synthesis:none;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+  .app{width:100%;max-width:430px;margin:0 auto;background:var(--dark);min-height:100vh;
     overflow-x:hidden;display:flex;flex-direction:column}
   .app>*{flex:0 0 auto}
   nav{margin-top:auto}
 
-  header{display:flex;align-items:center;justify-content:space-between;
-    padding:12px 16px;background:#3d3d3d;font-size:18px;font-weight:500;letter-spacing:1px}
-  header .side{display:flex;align-items:center;gap:2px;color:#ececec;font-size:16px;
-    font-weight:400;opacity:.9}
-  header b{font-weight:500;font-size:19px;letter-spacing:2px}
+  /* 顶栏 */
+  header{height:46px;display:flex;align-items:center;justify-content:space-between;
+    padding:0 12px;background:#111;color:#fff;flex:0 0 46px}
+  header .side{font-size:16px;color:#eee;display:flex;align-items:center;gap:2px;cursor:pointer}
+  header b{font-size:20px;font-weight:500;letter-spacing:2px}
 
-  .board{position:relative;padding:10px 26px 4px}
-  .dir{position:absolute;font-size:11px;color:#9a9a9a;letter-spacing:2px;white-space:nowrap}
-  .dir.v{writing-mode:vertical-rl}
-  .dir.d1{top:12px;left:32%}
-  .dir.d2{top:12px;right:32%}
-  .dir.l1{left:6px;top:16%}
-  .dir.l2{left:6px;top:50%;transform:translateY(-50%)}
-  .dir.l3{left:6px;bottom:12%}
-  .dir.r1{right:6px;top:16%}
-  .dir.r2{right:6px;top:50%;transform:translateY(-50%)}
-  .dir.r3{right:6px;bottom:12%}
-  .dir.b1{bottom:4px;left:26%}
-  .dir.b2{bottom:4px;right:26%}
+  /* 方位标 */
+  .board{position:relative;padding:16px 22px 6px}
+  .dir{position:absolute;font-size:11.5px;color:#c9c9c9;letter-spacing:2px;white-space:nowrap}
+  .dir.v{writing-mode:vertical-rl;text-orientation:upright}
+  .dir.a1{top:16px;left:29%} .dir.a2{top:16px;right:29%}
+  .dir.a3{left:5px;top:14%} .dir.a4{left:5px;top:46%} .dir.a5{left:5px;bottom:16%}
+  .dir.a6{right:5px;top:14%} .dir.a7{right:5px;top:46%} .dir.a8{right:5px;bottom:16%}
+  .dir.a9{bottom:5px;left:27%} .dir.a10{bottom:5px;right:27%}
 
+  /* 飞星连线与箭头 */
+  .fxlayer{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:3}
+
+  /* 宫格 */
   .grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));
-    grid-template-rows:repeat(4,minmax(158px,auto));
-    border:1px solid var(--line);background:var(--panel)}
-  .cell.on{border-color:#4ade80;box-shadow:inset 0 0 0 1px #4ade80}
+    grid-template-rows:repeat(4,minmax(152px,auto));
+    border:2px solid var(--line);background:var(--dark);position:relative}
+  .cell{position:relative;min-width:0;border:1px solid var(--line);
+    padding:5px 4px 4px;min-height:152px;display:flex;flex-direction:column;overflow:hidden}
   .cell.clk{cursor:pointer}
-  .fx{font-size:10.5px;line-height:1.4;padding:0 3px;border-radius:2px;color:#fff;
-    text-align:center;white-space:nowrap;letter-spacing:.5px}
-  .fx.l{background:#2f8f3a} .fx.q{background:#7a4fbf}
-  .fx.k{background:#2f6fd0} .fx.j{background:#c0392b}
-  .cell{position:relative;min-width:0;border:1px solid var(--line);padding:6px 5px 4px;
-    min-height:158px;display:flex;flex-direction:column;justify-content:space-between;
-    overflow:hidden}
+  .cell.on{background:#333;box-shadow:inset 0 0 0 2px #4ade80}
 
+  /* 星曜竖列 */
   .stars{display:flex;gap:0;align-items:flex-start;flex-wrap:nowrap;overflow:hidden}
-  .s{display:flex;flex-direction:column;align-items:center;width:1.06em;
-    font-size:15px;line-height:1.04;flex:0 0 auto;font-weight:500}
+  .s{display:flex;flex-direction:column;align-items:center;width:1.08em;
+    font-size:14px;line-height:1.06;flex:0 0 auto;font-weight:500;padding:0 1px}
   .s i{font-style:normal;display:block}
-  .s em{font-style:normal;display:block;font-size:12px;font-weight:400;color:#bdbdbd;margin-top:2px}
-  .s .h{display:block;font-size:10.5px;font-weight:400;line-height:1.2;padding:0 2px;
-    margin-top:1px;border-radius:2px;color:#fff;text-align:center}
+  .s em{font-style:normal;display:block;font-size:11px;font-weight:400;color:#c9c9c9;margin-top:1px}
   .m{color:var(--star-main)}
   .a{color:var(--star-gold)}
-  .s-sha{color:var(--star-sha)}
-  .j{color:var(--star-ji)}
-  .x{color:var(--star-xiong)}
-  .h-l{background:#2f8f3a} .h-q{background:#7a4fbf}
-  .h-k{background:#2f6fd0} .h-j{background:#c0392b}
-  .c-l{color:#3fbf4f} .c-q{color:#9b6fe0} .c-k{color:#3f8ff0} .c-j{color:#e05a4a}
-  .s.hl{padding:0 1px;border-radius:2px}
+  .s-sha{color:var(--star-white)}
+  .j{color:var(--star-white)}
+  .x{color:var(--star-gray)}
   .s.hl i,.s.hl em{color:#fff}
   .hl-l{background:#2f8f3a} .hl-q{background:#7a4fbf}
   .hl-k{background:#2f6fd0} .hl-j{background:#c0392b}
 
-  .flow{display:flex;gap:1px;margin-left:auto;margin-top:auto;padding-left:2px}
-  .stars{flex:0 0 auto}
-  .flow .f{display:flex;flex-direction:column;align-items:center;width:.95em;
-    font-size:10.5px;line-height:1.1;color:#b9c9d8;font-weight:400}
-  .flow .f i{font-style:normal;display:block}
-  .flow .f i:first-child{color:#7f9ab5}
+  /* 流曜小字（右上） */
+  .flow{position:absolute;top:44px;right:2px;display:flex;flex-direction:column;gap:1px}
+  .flow .f{font-size:9.5px;color:#9fc4dc;letter-spacing:.5px;text-align:right;line-height:1.2}
 
-  .foot{display:flex;align-items:flex-end;justify-content:space-between;gap:2px;margin-top:5px}
-  .ss{display:grid;grid-template-columns:auto auto;gap:0 6px;color:#9d9d9d;
-    font-size:10.5px;line-height:1.35;white-space:nowrap}
-  .tags{display:flex;flex-direction:column;align-items:stretch;gap:1px;min-width:36px}
-  .tag{font-size:10.5px;line-height:1.4;padding:0 3px;border-radius:2px;color:#fff;
-    text-align:center;letter-spacing:.5px;white-space:nowrap;font-weight:400}
-  .tag.b{background:var(--blue)} .tag.g{background:var(--green)} .tag.r{background:var(--red)}
-  .tag.s{background:#8a6a20}
-  .tag.p{background:#6b4a9c}
-  .tag.n{background:#484848;color:#d0d0d0}
-  .edge{display:block;writing-mode:vertical-rl;text-orientation:upright;
-    letter-spacing:1.5px;align-self:flex-end;white-space:nowrap}
-  .cs{font-size:11px;color:#c8c8c8}
-  .gz{font-size:13.5px;color:#f2f2f2;font-weight:500;margin-block-start:4px}
-  .tline{align-self:flex-end;font-size:12px;color:#e2e2e2;letter-spacing:1px;
-    margin:2px 0 3px;padding-right:2px}
+  /* 中部：流年 / 小限 / 大限 */
+  .mid{flex:1;display:flex;flex-direction:column;align-items:center;
+    justify-content:center;gap:3px;padding-top:2px}
+  .ages{font-size:10.5px;color:#e6e6e6;letter-spacing:.2px;white-space:nowrap;line-height:1.3}
+  .dxbig{font-size:17px;color:#f2f2f2;font-weight:400;letter-spacing:1px;margin-top:2px}
 
-  .center{grid-column:2/4;grid-row:2/4;position:relative;min-width:0;
-    padding:16px 20px;display:flex;flex-direction:column;justify-content:center;
-    gap:4px;font-size:14px;line-height:1.6;background:var(--panel);overflow:hidden}
-  .dash{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;opacity:.5}
-  .center>*:not(.dash){position:relative;z-index:1}
-  .logo{font-size:26px;font-weight:500;text-align:center;letter-spacing:5px;
-    line-height:1.2;margin-bottom:6px}
-  .logo small{font-size:10px;color:#8fa3b8;letter-spacing:0;vertical-align:top;
-    display:inline-block;line-height:1.3;margin-left:4px;text-align:left;font-weight:400}
-  .row{display:flex;justify-content:space-between;gap:8px;white-space:nowrap;overflow:hidden}
-  .pillars{display:flex;gap:18px;margin-top:5px}
-  .pillars h6{margin:0 0 2px;font-size:11px;font-weight:400;color:#9a9a9a;letter-spacing:1px}
-  .pz{display:flex;gap:5px;font-size:17px;letter-spacing:1px;font-weight:500;line-height:1.15}
-  .pz span{width:1em;text-align:center}
+  /* 底部：神煞 / 红标签 / 竖排干支 */
+  .foot{display:flex;align-items:flex-end;justify-content:space-between;gap:2px;margin-top:auto}
+  .ss{display:flex;flex-direction:column;gap:1px;color:#ececec;font-size:11px;line-height:1.25}
+  .pname{background:var(--tag-red);color:#fff;font-size:12.5px;padding:1px 4px;
+    border-radius:2px;white-space:nowrap;letter-spacing:1px}
+  .edge{display:flex;align-items:flex-start;gap:5px;writing-mode:vertical-rl;
+    text-orientation:upright;letter-spacing:2px}
+  .cs{font-size:10.5px;color:#d6d6d6}
+  .gz{font-size:15px;color:#fff;font-weight:500}
+
+  /* 中央信息块 */
+  .center{grid-column:2/4;grid-row:2/4;position:relative;min-width:0;overflow:hidden;
+    padding:6px 8px;display:flex;flex-direction:column;justify-content:center;
+    gap:1px;font-size:11px;line-height:1.4;background:var(--dark)}
+  .center>*{position:relative;z-index:2}
+  .cdash{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:1}
+  .logo{font-size:21px;font-weight:500;text-align:center;letter-spacing:3px;line-height:1.15}
+  .logo small{font-size:8.5px;color:#a8b8c8;letter-spacing:0;vertical-align:top;
+    display:inline-block;line-height:1.25;margin-left:3px;text-align:left;font-weight:400}
+  .crow{display:flex;justify-content:space-between;gap:4px;white-space:nowrap;font-size:11px}
+  .crow.one{font-size:11px}
+  .ctitle{display:flex;gap:10px;font-size:9.5px;color:#b8b8b8;margin-top:2px}
+  .ctitle span{flex:1}
+  .pz2{display:flex;gap:8px;margin-top:1px}
+  .pz2 .col{display:flex;gap:1px;font-size:13px;font-weight:500;line-height:1.15}
+  .pz2 .col span{width:1em;text-align:center}
   .w-wood{color:var(--g-wood)} .w-fire{color:var(--g-fire)} .w-earth{color:var(--g-earth)}
   .w-metal{color:var(--g-metal)} .w-water{color:var(--g-water)}
-  .qiyun{margin-top:6px;font-size:12px;color:#bdbdbd;letter-spacing:.5px}
-  .dxrow{display:flex;gap:8px;font-size:11px;color:#9a9a9a;margin-top:3px;flex-wrap:wrap}
-  .dxrow b{font-weight:400;color:#cfcfcf}
-  .lnline{margin-top:5px;font-size:13px;color:#e6e6e6;letter-spacing:.5px}
-  .nowline{margin-top:2px;font-size:11.5px;color:#8fc8a8;letter-spacing:.5px}
-  .tabs{display:flex;gap:6px;margin-top:7px}
-  .tabs button{flex:1;background:transparent;border:1px solid #6a6a6a;border-radius:3px;
-    color:#cfcfcf;font-size:13px;padding:4px 0;font-family:inherit;cursor:pointer}
-  .tabs button.on{background:#ededed;color:#1b1b1b;border-color:#ededed}
-  .legend{margin-top:6px;font-size:11px;color:#9a9a9a;display:flex;align-items:center;
-    gap:6px;flex-wrap:wrap;letter-spacing:.5px}
-  .legend b{font-weight:400;color:#d0d0d0}
+  .qiyun{font-size:10.5px;color:#e2e2e2;margin-top:2px}
+  .yunrow{display:flex;gap:0;margin-top:2px;justify-content:space-between}
+  .yunrow .y{flex:1;text-align:center;font-size:10px;line-height:1.25;color:#ddd}
+  .yunrow .y b{font-weight:500;font-size:11.5px;display:block}
+  .yunrow .y i{font-style:normal;font-size:8px;color:#bbb}
+  .cbtns{display:flex;gap:2px;margin-top:4px}
+  .cbtns span{flex:1;text-align:center;background:#9a9a9a;color:#fff;font-size:11px;
+    padding:3px 0;border-radius:2px}
+  .legend{font-size:10.5px;color:#ddd;margin-top:3px;white-space:nowrap}
+  .legend b{font-weight:400}
+  .c-l{color:#3fbf4f} .c-q{color:#d76fd8} .c-k{color:#3fbfc8} .c-j{color:#e0703a}
+  .tline{font-size:9px;color:#a8d8b8;white-space:nowrap}
+  .nowline{font-size:9.5px;color:#8fc8a8;margin-top:1px}
 
-  .tables{margin-top:5px;border-top:1px solid var(--line2);overflow:hidden}
-  .trow{display:flex;border-bottom:1px solid var(--line2);font-size:12.5px}
-  .trow>.lab{flex:0 0 62px;background:#363636;display:flex;align-items:center;
-    justify-content:center;color:#d2d2d2;letter-spacing:2px;line-height:1.3;
-    font-size:12px;text-align:center}
+  /* 底部浅色区 */
+  .tables{background:var(--light);color:var(--ink);border-top:2px solid #aaa;overflow:hidden}
+  .trow{display:flex;border-bottom:1px solid #b4b4b4;font-size:13px;min-height:36px}
+  .trow>.lab{flex:0 0 44px;background:#c2c2c2;display:flex;align-items:center;
+    justify-content:center;color:#333;font-size:11.5px;line-height:1.25;text-align:center;
+    border-right:1px solid #b4b4b4}
   .track{display:flex;flex:1;min-width:0;overflow-x:auto;scrollbar-width:none}
   .track::-webkit-scrollbar{display:none}
-  .tc{flex:0 0 auto;min-width:66px;padding:4px 7px;text-align:center;line-height:1.4;
-    border-right:1px solid var(--line2);white-space:nowrap}
-  .tc small{display:block;font-size:10.5px;color:#9a9a9a;letter-spacing:.5px}
-  .tc.hi{background:#ededed;color:#1b1b1b}
+  .tc{flex:0 0 auto;min-width:56px;padding:4px 5px;text-align:center;line-height:1.3;
+    border-right:1px solid #b4b4b4;white-space:nowrap;color:#444;font-size:13px}
+  .tc small{display:block;font-size:10px;color:#666;letter-spacing:.3px}
+  .tc.hi{background:#fff;color:#111}
   .tc.hi small{color:#555}
-  .trow>.more{flex:0 0 24px;display:flex;align-items:center;justify-content:center;
-    color:#8a8a8a;font-size:15px}
+  .trow>.more{flex:0 0 22px;display:flex;align-items:center;justify-content:center;
+    color:#666;font-size:16px}
 
-  .btnbar{display:flex;gap:7px;padding:9px 10px;background:#3d3d3d;align-items:center}
-  .btn{flex:1;min-width:0;text-align:center;padding:8px 0;border-radius:5px;
-    background:#4d4d4d;font-size:14px;color:#e4e4e4;letter-spacing:1px}
-  .seg{display:flex;flex:1.7;min-width:0;border-radius:5px;overflow:hidden;
-    border:1px solid #666}
-  .seg span{flex:1;text-align:center;padding:8px 0;font-size:13.5px;color:#d4d4d4;
-    letter-spacing:1px}
-  .seg span.on{background:#4a63c8;color:#fff}
-  nav{display:flex;border-top:1px solid #3d3d3d;background:#232323;padding:7px 0 10px}
-  nav a{flex:1;text-align:center;color:#9a9a9a;font-size:11.5px;text-decoration:none;
+  .btnbar{display:flex;gap:8px;padding:9px 8px;background:var(--light);align-items:center}
+  .btn{flex:1;min-width:0;text-align:center;padding:9px 0;border-radius:6px;
+    background:#8d8d8d;font-size:16px;color:#fff;letter-spacing:1px}
+  .seg{display:flex;flex:1.9;min-width:0;border:2px solid #6a5ad0;border-radius:6px;overflow:hidden}
+  .seg span{flex:1;text-align:center;padding:9px 0;font-size:15px;color:#fff;background:#787878}
+  .seg span.on{background:var(--seg)}
+  nav{display:flex;background:#5a5a5a;padding:8px 0 10px}
+  nav a{flex:1;text-align:center;color:#fff;font-size:13px;text-decoration:none;
     display:flex;flex-direction:column;align-items:center;gap:3px;letter-spacing:1px}
-  nav a.on{color:#7fb0e8}
-  nav i{width:24px;height:24px;border:1.5px solid currentColor;border-radius:50%;
-    display:block;opacity:.85}
+  nav i{width:26px;height:26px;border-radius:50%;background:#8f8f8f;display:block;
+    font-style:normal;font-size:15px;line-height:26px;color:#fff}
+  nav a.on i{background:#d9c9ff;color:#6a4fd0;box-shadow:0 0 8px #b9a0ff}
+  .note{padding:5px 10px;font-size:9.5px;color:#888;text-align:center;background:#5a5a5a}
+
+  /* 抽屉（沿用） */
   .mask{position:fixed;inset:0;background:rgba(0,0,0,.55);opacity:0;pointer-events:none;
     transition:opacity .18s;z-index:40}
   .mask.on{opacity:1;pointer-events:auto}
-  .sheet{position:fixed;left:0;right:0;bottom:0;z-index:50;max-width:820px;margin:0 auto;
+  .sheet{position:fixed;left:0;right:0;bottom:0;z-index:50;max-width:430px;margin:0 auto;
     background:#333;border-radius:14px 14px 0 0;padding:14px 16px 22px;
-    transform:translateY(102%);transition:transform .22s ease;box-shadow:0 -6px 24px rgba(0,0,0,.5);
-    max-height:82vh;overflow-y:auto}
+    transform:translateY(102%);transition:transform .22s ease;max-height:82vh;overflow-y:auto}
   .sheet.on{transform:translateY(0)}
   .sheet h3{margin:0 0 12px;font-size:16px;font-weight:500;letter-spacing:2px;
     display:flex;justify-content:space-between;align-items:center}
@@ -174,8 +160,8 @@
     padding:9px 0;font-size:14px;color:#d6d6d6;border-bottom:1px solid #444}
   .sheet input[type=date],.sheet select{background:#2a2a2a;border:1px solid #5a5a5a;
     color:#ececec;border-radius:5px;padding:6px 8px;font-size:14px;font-family:inherit}
-  .seg2{display:flex;gap:0;border:1px solid #5a5a5a;border-radius:5px;overflow:hidden}
-  .seg2 button{flex:1;background:transparent;border:0;color:#cfcfcf;font-size:14px;
+  .seg2{display:flex;border:1px solid #5a5a5a;border-radius:5px;overflow:hidden}
+  .seg2 button{background:transparent;border:0;color:#cfcfcf;font-size:14px;
     padding:7px 18px;font-family:inherit}
   .seg2 button.on{background:#4a63c8;color:#fff}
   .row2{display:flex;gap:10px;margin-top:14px}
@@ -197,56 +183,14 @@
   .hua{display:flex;flex-wrap:wrap;gap:6px}
   .hua span{font-size:13px;padding:3px 8px;border-radius:4px;background:#3d3d3d;color:#e0e0e0}
   .hua span em{font-style:normal;color:#9fd8b0}
-  .note{padding:7px 12px;font-size:11px;color:#7d7d7d;text-align:center;letter-spacing:.5px}
   .err{padding:20px;color:#e08a8a;font-size:13px;text-align:center}
 
-  @media (max-width:480px){
-    .board{padding:6px 3px 2px}
-    .dir{display:none}
-    .grid{grid-template-columns:repeat(4,minmax(0,1fr));
-      grid-template-rows:repeat(4,minmax(116px,auto))}
-    .cell{min-height:116px;padding:3px 2px 2px}
-    .s{font-size:9.5px;width:1.02em}
-    .s em{font-size:8px;margin-top:1px}
-    .flow .f{font-size:7px}
-    .ss{font-size:7.5px;gap:0 3px;line-height:1.2}
-    .tag{font-size:8px;line-height:1.3;padding:0 2px;min-width:0}
-    .tags{min-width:0;gap:0}
-    .edge{letter-spacing:1px}
-    .cs,.gz{font-size:9px}
-    .center{font-size:10px;padding:6px 7px;gap:1px;line-height:1.45}
-    .logo{font-size:15px;letter-spacing:2px;margin-bottom:2px}
-    .logo small{font-size:7px}
-    .pz{font-size:11px;gap:3px}
-    .pillars{gap:8px;margin-top:2px}
-    .qiyun,.dxrow,.legend{display:none}
-    .lnline{font-size:9.5px;margin-top:2px}
-    .tabs{gap:4px;margin-top:4px}
-    .tabs button{font-size:10px;padding:3px 0}
-    header{padding:9px 10px;font-size:14px}
-    header b{font-size:15px;letter-spacing:1px}
-    header .side{font-size:13px}
-    .trow>.lab{flex:0 0 40px;font-size:9.5px;letter-spacing:0}
-    .tc{min-width:50px;font-size:9.5px;padding:3px 3px}
-    .tc small{font-size:8px}
-    .btnbar{gap:5px;padding:7px 6px}
-    .btn{font-size:11.5px;padding:7px 0}
-    .seg span{font-size:10.5px;padding:7px 0}
-    nav a{font-size:10px}
-    nav i{width:20px;height:20px}
-    .note{font-size:9.5px;padding:5px 8px}
-  }
-  @media (max-width:600px){
-    .s{font-size:12px} .s em{font-size:10px}
-    .flow .f{font-size:9px}
-    .ss{font-size:9px} .tag{font-size:9px}
-    .center{font-size:12.5px;padding:10px 12px;gap:2px}
-    .logo{font-size:20px;letter-spacing:3px}
-    .pz{font-size:14px}
-    .board{padding:8px 20px 2px}
-    .dir{font-size:9.5px;letter-spacing:1px}
-    .trow>.lab{flex:0 0 52px;font-size:11px}
-    .tc{min-width:58px;font-size:11.5px}
+  @media (max-width:380px){
+    .s{font-size:12px} .s em{font-size:9.5px}
+    .ages{font-size:9.5px} .dxbig{font-size:15px}
+    .center{font-size:10px} .logo{font-size:18px}
+    .trow>.lab{flex:0 0 38px;font-size:10px} .tc{min-width:50px;font-size:11.5px}
+    .btn{font-size:14px} .seg span{font-size:13px}
   }
 </style>
 </head>
@@ -259,10 +203,21 @@
   </header>
 
   <div class="board">
-    <div class="dir d1">正南方</div><div class="dir d2">南偏西</div>
-    <div class="dir l1 v">南偏东</div><div class="dir l2 v">正东方</div><div class="dir l3 v">东偏北</div>
-    <div class="dir r1 v">西偏南</div><div class="dir r2 v">正西方</div><div class="dir r3 v">西偏北</div>
-    <div class="dir b1">北偏东</div><div class="dir b2">北偏西</div>
+    <div class="dir a1">正南方</div><div class="dir a2">南偏西</div>
+    <div class="dir a3 v">南偏东</div><div class="dir a4 v">东偏南</div><div class="dir a5 v">正东方</div>
+    <div class="dir a6 v">西偏南</div><div class="dir a7 v">正西方</div><div class="dir a8 v">西偏北</div>
+    <div class="dir a9">北偏东</div><div class="dir a10">北偏西</div>
+    <svg class="fxlayer" viewBox="0 0 100 100" preserveAspectRatio="none">
+      <line x1="0" y1="8" x2="100" y2="92" stroke="#b0b0b0" stroke-width=".35"
+        stroke-dasharray="2 2" vector-effect="non-scaling-stroke"/>
+      <line x1="100" y1="6" x2="0" y2="94" stroke="#b0b0b0" stroke-width=".35"
+        stroke-dasharray="2 2" vector-effect="non-scaling-stroke"/>
+      <polygon points="24,0 28,7 20,7" fill="#4caf50"/>
+      <polygon points="72,0 76,7 68,7" fill="#d76fd8"/>
+      <polygon points="96,30 99,38 92,36" fill="#d76fd8"/>
+      <polygon points="3,70 0,78 7,76" fill="#4caf50"/>
+      <polygon points="88,96 92,89 95,97" fill="#d76fd8"/>
+    </svg>
     <div class="grid" id="grid"></div>
   </div>
 
@@ -275,35 +230,29 @@
   </div>
 
   <nav>
-    <a class="on"><i></i>命盘</a><a><i></i>帮助</a><a><i></i>关于</a><a><i></i>退出</a>
+    <a class="on"><i>◎</i>命盘</a><a><i>?</i>帮助</a><a><i>i</i>关于</a><a><i>⇥</i>退出</a>
   </nav>
   <div class="note" id="note"></div>
 
   <div class="mask" id="mask"></div>
-
   <section class="sheet" id="sheet-paipan">
     <h3>排盘<button data-close="1">关闭</button></h3>
     <label>公历生日<input type="date" id="in-date"></label>
     <label>时辰<select id="in-hour"></select></label>
     <label>性别<span class="seg2" id="in-gender">
       <button data-g="男">男</button><button data-g="女">女</button></span></label>
-    <div class="row2">
-      <button class="primary" id="btn-cast">排盘</button>
-      <button id="btn-save">存为命例</button>
-    </div>
+    <div class="row2"><button class="primary" id="btn-cast">排盘</button>
+      <button id="btn-save">存为命例</button></div>
   </section>
-
   <section class="sheet" id="sheet-case">
     <h3>命例<button data-close="1">关闭</button></h3>
     <div id="case-list" class="empty">加载中…</div>
   </section>
-
   <section class="sheet" id="sheet-palace">
     <h3><span id="palace-title">宫位</span><button data-close="1">关闭</button></h3>
     <div id="palace-body"></div>
   </section>
 </div>
-
 <script>
 const qs = new URLSearchParams(location.search);
 const API = location.port === '8787' ? '/api/v1' : '/ziwei-api';
@@ -486,6 +435,7 @@ function renderGrid(chart, horo) {
 function cellHTML(p, horo) {
   if (!p) return '';
   const idx = p.index;
+  const chart = STATE.chart;
 
   const flow = [];
   if (horo) {
@@ -493,49 +443,62 @@ function cellHTML(p, horo) {
     for (const key of order) {
       if (!horo[key]) continue;
       const arr = (horo[key].stars && horo[key].stars[idx]) || [];
-      for (const st of arr) flow.push([SCOPE_PREFIX[key] || '', st.name]);
+      for (const st of arr) flow.push((SCOPE_PREFIX[key] || '') + st.name);
     }
   }
 
   let stars = '';
-  (p.majorStars || []).forEach(function (s) {
-    stars += starHTML(s.name, 'main', s.brightness, s.mutagen); });
-  (p.minorStars || []).forEach(function (s) {
-    stars += starHTML(s.name, 'aux', s.brightness, s.mutagen); });
-  (p.adjectiveStars || []).forEach(function (s) {
-    stars += starHTML(s.name, 'adj', s.brightness, s.mutagen); });
+  (p.majorStars || []).forEach(function (x) { stars += starHTML(x.name, 'main', x.brightness, x.mutagen); });
+  (p.minorStars || []).forEach(function (x) { stars += starHTML(x.name, 'aux', x.brightness, x.mutagen); });
+  (p.adjectiveStars || []).forEach(function (x) { stars += starHTML(x.name, 'adj', x.brightness, x.mutagen); });
 
-  let flowHTML = '';
-  flow.slice(0, 5).forEach(function (f) {
-    flowHTML += '<div class="f"><i>' + f[0] + '</i>';
-    for (const ch of String(f[1])) flowHTML += '<i>' + esc(ch) + '</i>';
-    flowHTML += '</div>';
-  });
-
-  const tags = [];
-  if (horo) {
-    const yn = horo.yearly && horo.yearly.palaceNames && horo.yearly.palaceNames[idx];
-    const dn = horo.decadal && horo.decadal.palaceNames && horo.decadal.palaceNames[idx];
-    if (yn) tags.push('<span class="tag b">年' + esc(yn) + '</span>');
-    if (dn) tags.push('<span class="tag g">大' + esc(dn) + '</span>');
-  }
-  tags.push('<span class="tag r">' + esc(p.name) + '</span>');
-  if (p.isBodyPalace) tags.unshift('<span class="tag s">身</span>');
+  /* 流年：该宫地支每 12 年轮作流年命宫；小限：接口给的 ages */
+  const birthZhi = String((chart && chart.chineseDate ? chart.chineseDate.split(/\s+/)[0] : '子'))[1] || '子';
+  const bi = ZHI.indexOf(birthZhi);
+  const pi = ZHI.indexOf(p.earthlyBranch);
+  const first = ((pi - bi + 12) % 12) + 1;
+  const ln = [first, first + 12, first + 24, first + 36, first + 48].join(',');
+  const xl = (p.ages || []).slice(0, 5).join(',');
+  const dxr = p.decadal ? p.decadal.range[0] + '~' + p.decadal.range[1] : '';
 
   let ss = '';
-  [p.boshi12, p.jiangqian12, p.suiqian12, p.changsheng12].forEach(function (x) {
+  [p.boshi12, p.jiangqian12, p.suiqian12].forEach(function (x) {
     if (x) ss += '<span>' + esc(x) + '</span>';
   });
 
   const tline = (horo && horo[SCOPE] && horo[SCOPE].index === idx && TARGET_LINE)
     ? '<div class="tline">' + TARGET_LINE + '</div>' : '';
+
   return '<div class="stars">' + stars + '</div>' +
-    (flowHTML ? '<div class="flow">' + flowHTML + '</div>' : '') +
-    tline +
-    '<div class="foot"><div class="ss">' + ss + '</div>' +
-    '<div class="tags">' + tags.join('') + '</div>' +
-    '<div class="edge"><span class="cs">' + esc(p.changsheng12 || '') + '</span>' +
-    '<span class="gz">' + esc(p.heavenlyStem) + esc(p.earthlyBranch) + '</span></div></div>';
+    (flow.length ? '<div class="flow">' +
+      flow.slice(0, 4).map(function (f) { return '<span class="f">' + esc(f) + '</span>'; }).join('') +
+      '</div>' : '') + tline +
+    '<div class="mid">' +
+      '<div class="ages">流年: ' + ln + '</div>' +
+      '<div class="ages">小限: ' + xl + '</div>' +
+      '<div class="dxbig">' + dxr + '</div>' +
+    '</div>' +
+    '<div class="foot">' +
+      '<div class="ss">' + ss + '</div>' +
+      '<div class="pname">' + esc(p.name) + '</div>' +
+      '<div class="edge"><span class="cs">' + esc(p.changsheng12 || '') + '</span>' +
+      '<span class="gz">' + esc(p.heavenlyStem) + esc(p.earthlyBranch) + '</span></div>' +
+    '</div>';
+}
+
+function tenShen(day, gan) {
+  const WX = {甲:'木',乙:'木',丙:'火',丁:'火',戊:'土',己:'土',庚:'金',辛:'金',壬:'水',癸:'水'};
+  const SHENG = {木:'火',火:'土',土:'金',金:'水',水:'木'};
+  const KE = {木:'土',土:'水',水:'火',火:'金',金:'木'};
+  const a = WX[day], b = WX[gan];
+  const same = (day in '甲丙戊庚壬') === (gan in '甲丙戊庚壬');
+  if (!a || !b) return '';
+  if (b === a) return same ? '比肩' : '劫财';
+  if (SHENG[a] === b) return same ? '食神' : '伤官';
+  if (KE[a] === b) return same ? '偏财' : '正财';
+  if (SHENG[b] === a) return same ? '偏印' : '正印';
+  if (KE[b] === a) return same ? '七杀' : '正官';
+  return '';
 }
 
 function centerHTML(c) {
@@ -553,55 +516,75 @@ function centerHTML(c) {
   const lunar = c.lunarDate || '';
   const solar = c.solarDate || BIRTH.date;
   const time = c.time || '';
+  const birthYear = (c.rawDates && c.rawDates.lunarDate && c.rawDates.lunarDate.lunarYear)
+    || Number(String(solar).slice(0, 4));
+
+  /* 真太阳时近似：经度差 + 简化均时差 */
+  const lon = BIRTH.longitude != null ? BIRTH.longitude : 116.7;
+  const EQ = [-3, -1, 0, 2, 3, 1, -2, -4, -1, 3, 5, 2];
+  const offset = Math.round((lon - 120) * 4 + EQ[NOW.getMonth()]);
+  const cm = NOW.getHours() * 60 + NOW.getMinutes();
+  const pad = function (n) { return String(n).padStart(2, '0'); };
+  const clock = pad(NOW.getHours()) + ':' + pad(NOW.getMinutes());
+  const tmin = (cm + offset + 1440) % 1440;
+  const trueTime = pad(Math.floor(tmin / 60)) + ':' + pad(tmin % 60);
 
   const ranges = [];
   const seen = {};
   (c.palaces || []).forEach(function (p) {
     const r = p.decadal && p.decadal.range;
     if (!r || seen[r[0]]) return;
-    seen[r[0]] = 1;
-    ranges.push(r[0]);
+    seen[r[0]] = 1; ranges.push(r[0]);
   });
   ranges.sort(function (a, b) { return a - b; });
   const first = ranges[0] || 1;
-  const birthYear = (c.rawDates && c.rawDates.lunarDate && c.rawDates.lunarDate.lunarYear)
-    || Number(String(solar).slice(0, 4));
-  const curYear = TARGET ? Number(TARGET.slice(0, 4)) : new Date().getFullYear();
-  const age = curYear - birthYear + 1;
-  const xz = GAN[(curYear - 4) % 10] + ZHI[(curYear - 4) % 12];
 
-  const dash = '<svg class="dash" viewBox="0 0 100 100" preserveAspectRatio="none">' +
-    '<line x1="0" y1="0" x2="100" y2="100" stroke="#8a8a8a" stroke-width="0.5" ' +
+  /* 八字大运：从月柱顺/逆推，阳男阴女顺、阴男阳女逆 */
+  const forward = (yang && gender === '男') || (!yang && gender === '女');
+  const mg = (gz[1] || '甲')[0], mz = (gz[1] || '子')[1];
+  const dayGan = (gz[2] || '甲')[0];
+  let yun = '<div class="yunrow">';
+  for (let i = 0; i < 7; i += 1) {
+    const k = forward ? i : -i;
+    const g = GAN[(GAN.indexOf(mg) + k + 10) % 10];
+    const z = ZHI[(ZHI.indexOf(mz) + k + 12) % 12];
+    const wxg = GAN_WX[g] || 'metal', wxz = ZHI_WX[z] || 'metal';
+    yun += '<span class="y"><b class="w-' + wxg + '">' + g + '</b>' +
+      '<b class="w-' + wxz + '">' + z + '</b>' +
+      '<i>' + tenShen(dayGan, g) + '</i>' +
+      '<i>' + (first + 4 + i * 10) + '岁</i>' +
+      '<i>' + (birthYear + first + 3 + i * 10) + '</i></span>';
+  }
+  yun += '</div>';
+
+  const dash = '<svg class="cdash" viewBox="0 0 100 100" preserveAspectRatio="none">' +
+    '<line x1="0" y1="0" x2="100" y2="100" stroke="#a8a8a8" stroke-width="0.4" ' +
     'stroke-dasharray="2 2" vector-effect="non-scaling-stroke"/>' +
-    '<line x1="100" y1="0" x2="0" y2="100" stroke="#8a8a8a" stroke-width="0.5" ' +
+    '<line x1="100" y1="0" x2="0" y2="100" stroke="#a8a8a8" stroke-width="0.4" ' +
     'stroke-dasharray="2 2" vector-effect="non-scaling-stroke"/></svg>';
 
-  const dxRow = ranges.slice(0, 6).map(function (a) {
-    return '<b>' + a + '~' + (a + 9) + '</b>';
-  }).join(' ');
-
   return dash +
-    '<div class="logo">文墨天机<small>pro 2.5.26<br>ZIWEI</small></div>' +
-    '<div class="row"><span>姓名: 匿名</span><span>' + (yang ? '阳' : '阴') + gender +
+    '<div class="logo">文墨天机<small>pro 2.5.26<br>C5VUC</small></div>' +
+    '<div class="crow"><span>姓名: 匿 名</span><span>' + (yang ? '阳' : '阴') + gender +
       ' ' + esc(c.fiveElementsClass || '') + '</span></div>' +
-    '<div class="row"><span>钟表时间: ' + esc(solar) + ' ' + esc(time) + '</span></div>' +
-    '<div class="row"><span>农历: ' + esc(lunar) + ' ' + esc(time) + '</span></div>' +
-    '<div class="row"><span>命主: ' + esc(c.soul || '') + '</span><span>身主: ' +
-      esc(c.body || '') + '</span></div>' +
-    '<div class="row"><span>命宫: ' + esc(c.earthlyBranchOfSoulPalace || '') +
-      '</span><span>身宫: ' + esc(c.earthlyBranchOfBodyPalace || '') + '</span></div>' +
-    '<div class="pillars"><div><h6>四柱</h6>' +
-      '<div class="pz">' + gzHTML(ganRow) + '</div>' +
-      '<div class="pz">' + gzHTML(zhiRow) + '</div></div></div>' +
-    '<div class="qiyun">出生后 ' + Math.max(first - 1, 1) + ' 年 起运　·　虚岁起限 ' + first + ' 岁</div>' +
-    '<div class="dxrow">' + dxRow + '</div>' +
-    '<div class="lnline">流年：' + curYear + ' ' + xz + '年　虚岁 ' + age + ' 岁</div>' +
-    '<div class="nowline">打开时刻：' + NOW_DATE + ' ' +
-      String(NOW.getHours()).padStart(2, '0') + ':' +
-      String(NOW.getMinutes()).padStart(2, '0') + '　' + HOURS[NOW_TI] + '时</div>' +
-    '<div class="legend"><span>自化图示</span><b class="c-l">→ 禄</b>' +
-      '<b class="c-q">→ 权</b><b class="c-k">→ 科</b><b class="c-j">→ 忌</b></div>' +
-    tabsHTML();
+    '<div class="crow">真太阳时: ' + esc(solar) + ' ' + trueTime + '</div>' +
+    '<div class="crow">钟表时间: ' + esc(solar) + ' ' + clock + '</div>' +
+    '<div class="crow">农历: ' + esc(lunar) + ' ' + esc(time) + '</div>' +
+    '<div class="crow">命主: ' + esc(c.soul || '') + ' 身主: ' + esc(c.body || '') +
+      '　子斗: ' + esc((c.zodiac || '') ? ZHI[(ZHI.indexOf(c.earthlyBranchOfSoulPalace || '子') + 2) % 12] : '寅') +
+      '</div>' +
+    '<div class="ctitle"><span>节气四柱</span><span>非节气四柱</span></div>' +
+    '<div class="pz2"><div class="col">' + gzHTML(ganRow) + '</div>' +
+      '<div class="col">' + gzHTML(ganRow) + '</div></div>' +
+    '<div class="pz2"><div class="col">' + gzHTML(zhiRow) + '</div>' +
+      '<div class="col">' + gzHTML(zhiRow) + '</div></div>' +
+    '<div class="qiyun">出生后 ' + Math.max(first - 1, 1) + ' 年 八字起运</div>' +
+    yun +
+    '<div class="cbtns"><span>日↑</span><span>日↓</span><span>天盘▽</span>' +
+      '<span>时↑</span><span>时↓</span></div>' +
+    '<div class="legend">自化图示: <b class="c-l">→禄</b> <b class="c-q">→权</b> ' +
+      '<b class="c-k">→科</b> <b class="c-j">→忌</b></div>' +
+    '<div class="nowline">打开时刻：' + NOW_DATE + ' ' + clock + '　' + HOURS[NOW_TI] + '时</div>';
 }
 
 function tabsHTML() {
