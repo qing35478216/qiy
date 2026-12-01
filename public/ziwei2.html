@@ -52,14 +52,14 @@
   .cell.compact .s em{display:none}
   .cell.compact .dxbig{align-self:flex-end;margin-right:1px;font-size:15px}
   .flymark{position:absolute;left:3px;top:44px;z-index:7;display:flex;flex-direction:column;gap:2px}
-  .flymark span{font-size:12px;line-height:1.25;padding:0 3px;border-radius:2px;
-    color:#fff;letter-spacing:0;text-align:center}
-  .flymark .h0{background:#2f8f3a}
-  .flymark .h1{background:#7a4fbf}
-  .flymark .h2{background:#2f6fd0}
-  .flymark .h3{background:#c0392b}
+  .flymark span{font-size:12.5px;line-height:1.3;padding:0 3px;border-radius:4px;
+    background:transparent;letter-spacing:0;text-align:center;border:1.5px solid currentColor}
+  .flymark .h0{color:#3fbf4f}
+  .flymark .h1{color:#b07ae8}
+  .flymark .h2{color:#4f9ff5}
+  .flymark .h3{color:#e05a4a}
   .flyyear{font-size:9.5px;color:#d8d8d8;letter-spacing:.3px;margin-top:1px}
-  .sideinfo{position:absolute;left:3px;top:50%;transform:translateY(-50%);
+  .sideinfo{position:absolute;left:3px;bottom:20px;
     display:flex;flex-direction:column;gap:1px;font-size:10px;line-height:1.25;
     color:#dcdcdc;letter-spacing:.5px;pointer-events:none}
 
@@ -678,8 +678,8 @@ function flyLinesHTML(chart) {
     const rc = POSXY[p.earthlyBranch];
     if (!rc) return;
     const x = (rc[1] - 0.5) * 25, y = (rc[0] - 0.5) * 25;
-    out += '<line x1="50" y1="50" x2="' + x + '" y2="' + y + '" stroke="#3fd8e8" ' +
-      'stroke-width="1.1" vector-effect="non-scaling-stroke" opacity="0.9"/>';
+    out += '<line x1="50" y1="50" x2="' + x + '" y2="' + y + '" stroke="#e8e8e8" ' +
+      'stroke-width="0.9" vector-effect="non-scaling-stroke" opacity="0.85"/>';
     /* 端点箭头（指向宫位） */
     const ang = Math.atan2(y - 50, x - 50);
     const ax = Math.cos(ang), ay = Math.sin(ang);
@@ -688,7 +688,7 @@ function flyLinesHTML(chart) {
     const nx = -ay * 1.6, ny = ax * 1.6;
     out += '<polygon points="' + tipX + ',' + tipY + ' ' +
       (lx + nx) + ',' + (ly + ny) + ' ' + (lx - nx) + ',' + (ly - ny) +
-      '" fill="#3fd8e8"/>';
+      '" fill="#3fbf4f"/>';
   });
   return out;
 }
@@ -751,7 +751,7 @@ function renderGrid(chart, horo) {
       el.dataset.idx = pp.index;
       el.classList.add('clk');
       if (STATE.focus === pp.index) el.classList.add('on');
-      if (STATE.compact) el.classList.add('compact');
+      if (STATE.compact || STATE.fly) el.classList.add('compact');
     }
     grid.appendChild(el);
   }
@@ -959,10 +959,7 @@ function centerHTML(c) {
       '<div class="crow"><span>姓名: 匿 名</span><span>' + (yang ? '阳' : '阴') + gender +
         ' ' + esc(c.fiveElementsClass || '') + '</span></div>' +
       '<div class="crow">农历: ' + esc(lunar) + ' ' + esc(time) + '</div>' +
-      '<div class="ctitle"><span>四柱</span></div>' +
-      '<div class="pz2"><div class="col">' + gzHTML(ganRow) + '</div></div>' +
-      '<div class="pz2"><div class="col">' + gzHTML(zhiRow) + '</div></div>' +
-      '<div class="legend">自化图示: <b class="c-l">→禄</b> <b class="c-q">→权</b> ' +
+      '<div class="legend" style="text-align:center">自化图示: <b class="c-l">→禄</b> <b class="c-q">→权</b> ' +
         '<b class="c-k">→科</b> <b class="c-j">→忌</b></div>';
   }
 
@@ -1077,7 +1074,7 @@ function renderTables(chart, horo) {
   hrRow += '</div><div class="more">›</div></div>';
 
   document.getElementById('tables').innerHTML =
-    STATE.compact ? (dxRow + lnRow) : (dxRow + lnRow + moRow + dayRow + hrRow);
+    (STATE.compact || STATE.fly) ? (dxRow + lnRow) : (dxRow + lnRow + moRow + dayRow + hrRow);
 }
 
 /* ================= 交互层 ================= */
