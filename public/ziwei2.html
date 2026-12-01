@@ -38,6 +38,7 @@
 
   /* 飞星连线与箭头 */
   .fxlayer{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:3}
+  .fxgrid{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:6}
 
   /* 宫格 */
   .grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));
@@ -400,6 +401,48 @@ function buildMark(chart) {
   return m;
 }
 
+const POSXY = { 巳:[1,1], 午:[1,2], 未:[1,3], 申:[1,4], 辰:[2,1], 酉:[2,4],
+  卯:[3,1], 戌:[3,4], 寅:[4,1], 丑:[4,2], 子:[4,3], 亥:[4,4] };
+
+function fxLine(a, b, col, w, dash) {
+  return '<line x1="' + a[0] + '" y1="' + a[1] + '" x2="' + b[0] + '" y2="' + b[1] +
+    '" stroke="' + col + '" stroke-width="' + w + '" stroke-dasharray="' + dash +
+    '" vector-effect="non-scaling-stroke"/>';
+}
+
+/* 三方四正：本宫 + 三合两宫 + 对宫，四点连成四边形 + 两条对角线 + 中心辐射 */
+function fxLinesHTML(chart) {
+  let p = null;
+  if (STATE.focus != null) {
+    p = chart.palaces.find(function (x) { return x.index === STATE.focus; });
+  }
+  if (!p) p = chart.palaces.find(function (x) { return x.name === '命宫'; }) || chart.palaces[0];
+  if (!p) return '';
+  const z = ZHI.indexOf(p.earthlyBranch);
+  if (z < 0) return '';
+  let quad = [z, (z + 4) % 12, (z + 6) % 12, (z + 8) % 12].map(function (k) {
+    const rc = POSXY[ZHI[k]];
+    return rc ? [(rc[1] - 0.5) * 25, (rc[0] - 0.5) * 25] : [50, 50];
+  });
+  quad.sort(function (a, b) {
+    return Math.atan2(a[1] - 50, a[0] - 50) - Math.atan2(b[1] - 50, b[0] - 50);
+  });
+  let out = '';
+  for (let i = 0; i < 4; i += 1) {
+    out += fxLine(quad[i], quad[(i + 1) % 4], '#efefef', '1.15', '5 4');
+  }
+  out += fxLine(quad[0], quad[2], '#d2d2d2', '0.9', '4 4');
+  out += fxLine(quad[1], quad[3], '#d2d2d2', '0.9', '4 4');
+  quad.forEach(function (q, i) {
+    const col = i % 2 ? '#4caf50' : '#d76fd8';
+    const x = q[0], y = q[1];
+    out += '<polygon points="' + (x - 2) + ',' + (y - 3) + ' ' +
+      (x + 2) + ',' + (y - 3) + ' ' + x + ',' + (y + 1.6) +
+      '" fill="' + col + '"/>';
+  });
+  return out;
+}
+
 function renderGrid(chart, horo) {
   const grid = document.getElementById('grid');
   grid.innerHTML = '';
@@ -431,6 +474,13 @@ function renderGrid(chart, horo) {
   center.className = 'center';
   center.innerHTML = centerHTML(chart);
   grid.appendChild(center);
+
+  const fx = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  fx.setAttribute('class', 'fxgrid');
+  fx.setAttribute('viewBox', '0 0 100 100');
+  fx.setAttribute('preserveAspectRatio', 'none');
+  fx.innerHTML = fxLinesHTML(chart);
+  grid.appendChild(fx);
 }
 
 function cellHTML(p, horo) {
