@@ -2546,7 +2546,8 @@ async function qpBuy(pack, btn) {
   qpStatus('正在创建订单…');
   try {
     const order = await payReq('/api/pay/order', {
-      method: 'POST', body: { pack_id: pack.id, pay_type: QP.payType || undefined },
+      method: 'POST',
+      body: { pack_id: pack.id, pay_type: QP.payType || undefined, return_to: '/ziwei' },
     });
     QP.order = order;
     qpShowOrder(order);
@@ -2584,16 +2585,12 @@ function qpShowOrder(order) {
     // 手机上二维码没用：直接拉起收银台 / 支付 App
     const href = order.pay_page || order.qr || '';
     $('qp-open').href = href || '#';
-    $('qp-open').textContent = order.pay_page ? '正在跳转支付…' : '打开付款';
+    $('qp-open').textContent = '打开付款';
     $('qp-open').hidden = !href;
     $('qp-qr').hidden = true;
-    qpStatus(order.pay_page ? '正在跳转，没反应就点上面的按钮。' : '点上面的按钮直接付款，不用扫码。');
-    if (order.pay_page) {
-      window.setTimeout(() => {
-        if (!QP.order || QP.order.order_no !== order.order_no) return;
-        window.location.href = order.pay_page;
-      }, 700);
-    }
+    // 不自动 location.href：微信里的 0qpz 收银台是一次性 token 链接，
+    // 整页跳走就回不来了。新标签打开，本页继续轮询，付完自动显示到账。
+    qpStatus('点上面按钮在新页面付款，付完这页会自动显示到账，不用回来点。');
   } else {
     $('qp-qr').hidden = false;
     $('qp-qr').innerHTML = `<img alt="支付二维码" src="/api/pay/qr/${encodeURIComponent(order.order_no)}.svg?t=${Date.now()}" />`;
@@ -2671,6 +2668,14 @@ async function qpClaim() {
 }
 
 function initQuota() {
+  // 支付平台回跳会带 pay_result=success / platform_order_no，
+  // 这时直接展开充值页并拉最新余额，别让用户以为没到账
+  if (/pay_result=success|platform_order_no=/.test(location.search)) {
+    window.setTimeout(() => {
+      qpOpenPage();
+      toast('支付已完成，次数已到账');
+    }, 900);
+  }
   $('me-buy-ai').addEventListener('click', qpOpenPage);
   $('qp-back').addEventListener('click', qpBack);
   $('qp-again').addEventListener('click', qpAgain);
