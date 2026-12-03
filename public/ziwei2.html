@@ -295,6 +295,73 @@
   .hua span em{font-style:normal;color:#9fd8b0}
   .err{padding:20px;color:#e08a8a;font-size:13px;text-align:center}
 
+
+  /* ===== 自适应：随视口宽度平滑缩放，保持盘面比例 ===== */
+  .app{max-width:clamp(360px, 100vw, 560px)}
+  .board{padding:clamp(10px,2.6vw,16px) clamp(14px,4vw,26px) 6px}
+  .grid{grid-template-rows:repeat(4,clamp(134px,34vw,188px))}
+  .cell{min-height:clamp(134px,34vw,188px)}
+  .s{font-size:clamp(11.5px,3vw,15px);width:1.05em}
+  .s em{font-size:clamp(8.5px,2.1vw,10.5px)}
+  .flow .f{font-size:clamp(6.5px,1.7vw,8px)}
+  .ages{font-size:clamp(8.5px,2.1vw,10.5px)}
+  .dxbig{font-size:clamp(13px,3.4vw,17px)}
+  .pname{font-size:clamp(10px,2.6vw,13px)}
+  .ss{font-size:clamp(8.5px,2.2vw,11px)}
+  .gz{font-size:clamp(12px,3.2vw,16px)}
+  .cs{font-size:clamp(8.5px,2.2vw,11px)}
+  .sideinfo{font-size:clamp(8.5px,2.2vw,10.5px)}
+  .flymark span{font-size:clamp(10px,2.6vw,13px)}
+  .center{font-size:clamp(9px,2.4vw,11.5px);padding:clamp(5px,1.4vw,8px) clamp(6px,1.7vw,9px)}
+  .logo{font-size:clamp(15px,4.2vw,20px)}
+  .logo small{font-size:clamp(7px,1.9vw,9px)}
+  .crow{font-size:clamp(9px,2.4vw,11.5px)}
+  .ctitle{font-size:clamp(7.5px,2vw,9px)}
+  .pz2 .col{font-size:clamp(10px,2.7vw,13px)}
+  .qiyun{font-size:clamp(8px,2.1vw,10px)}
+  .yunrow .y{font-size:clamp(7.5px,2vw,9px)}
+  .yunrow .y b{font-size:clamp(8.5px,2.3vw,11px)}
+  .yunrow .y i{font-size:clamp(6px,1.5vw,7.5px)}
+  .cbtns span{font-size:clamp(8.5px,2.2vw,11px)}
+  .legend{font-size:clamp(8px,2.2vw,10.5px)}
+  .dir{font-size:clamp(9.5px,2.5vw,12.5px)}
+  .trow{font-size:clamp(11.5px,3vw,14px);min-height:clamp(32px,8.6vw,44px)}
+  .trow>.lab{font-size:clamp(9.5px,2.5vw,12px);flex-basis:clamp(36px,9.6vw,46px)}
+  .tc{font-size:clamp(11.5px,3vw,14px);min-width:clamp(46px,12.6vw,58px)}
+  .tc small{font-size:clamp(8px,2.2vw,10.5px)}
+  .btn{font-size:clamp(12.5px,3.4vw,16px);padding:clamp(7px,1.9vw,10px) 0}
+  .seg span{font-size:clamp(12px,3.2vw,15px);padding:clamp(7px,1.9vw,10px) 0}
+  .btnbar{gap:clamp(5px,1.4vw,8px);padding:clamp(7px,1.8vw,9px) clamp(6px,1.6vw,8px)}
+  nav a{font-size:clamp(10.5px,2.8vw,13px)}
+  nav i{width:clamp(21px,5.6vw,27px);height:clamp(21px,5.6vw,27px);
+    line-height:clamp(21px,5.6vw,27px);font-size:clamp(12px,3.2vw,15px)}
+  .note{font-size:clamp(8.5px,2.2vw,10px)}
+  .sheet{max-width:clamp(360px,100vw,560px)}
+  .casepage{max-width:clamp(360px,100vw,560px)}
+
+  /* 宽屏分档：盘面整体放大 */
+  @media (min-width:700px){
+    .app{max-width:600px}
+    .sheet,.casepage{max-width:600px}
+    .grid{grid-template-rows:repeat(4,190px)}
+    .cell{min-height:190px}
+  }
+  @media (min-width:1000px){
+    .app{max-width:680px}
+    .sheet,.casepage{max-width:680px}
+    .grid{grid-template-rows:repeat(4,212px)}
+    .cell{min-height:212px}
+    .s{font-size:17px}
+    .s em{font-size:12px}
+    .ages{font-size:11.5px}
+    .dxbig{font-size:19px}
+    .pname{font-size:14px}
+    .gz{font-size:18px}
+    .center{font-size:12.5px}
+    .logo{font-size:23px}
+    .trow{font-size:15px;min-height:48px}
+    .tc{font-size:15px;min-width:66px}
+  }
   @media (max-width:380px){
     .s{font-size:12px} .s em{font-size:9.5px}
     .ages{font-size:9.5px} .dxbig{font-size:15px}
@@ -470,6 +537,7 @@
 <script>
 const qs = new URLSearchParams(location.search);
 const API = location.port === '8787' ? '/api/v1' : '/ziwei-api';
+const NARROW = window.innerWidth < 480;
 const NOW = new Date();
 const NOW_DATE = iso(NOW);
 const NOW_TI = Math.floor((NOW.getHours() + 1) / 2) % 12;
@@ -942,15 +1010,15 @@ function centerHTML(c) {
   const head = '<div class="logo">文墨天机<small>pro 2.5.26<br>C5VUC</small></div>' +
     '<div class="crow"><span>姓名: 匿 名</span><span>' + (yang ? '阳' : '阴') + gender +
       ' ' + esc(c.fiveElementsClass || '') + '</span></div>' +
-    '<div class="crow">真太阳时: ' + (STATE.hideBirth ? '****-**-** **:**' : esc(solar) + ' ' + trueTime) + '</div>' +
-    '<div class="crow">钟表时间: ' + (STATE.hideBirth ? '****-**-** **:**' : esc(solar) + ' ' + clock) + '</div>' +
+    (NARROW ? '' : '<div class="crow">真太阳时: ' + (STATE.hideBirth ? '****-**-** **:**' : esc(solar) + ' ' + trueTime) + '</div>') +
+    (NARROW ? '' : '<div class="crow">钟表时间: ' + (STATE.hideBirth ? '****-**-** **:**' : esc(solar) + ' ' + clock) + '</div>') +
     '<div class="crow">农历: ' + (STATE.hideBirth ? '****年**月**日 ' + esc(time) : esc(lunar) + ' ' + esc(time)) + '</div>' +
     '<div class="crow">命主: ' + esc(c.soul || '') + ' 身主: ' + esc(c.body || '') +
       '　子斗: ' + esc(ZHI[(ZHI.indexOf(c.earthlyBranchOfSoulPalace || '子') + 2) % 12]) + '</div>' +
     '<div class="legend">自化图示: <b class="c-l">→禄</b> <b class="c-q">→权</b> ' +
       '<b class="c-k">→科</b> <b class="c-j">→忌</b></div>';
 
-  if (STATE.compact) return dash + head;
+  if (STATE.compact || NARROW) return dash + head;
 
   /* 飞星模式：中央只留 logo / 姓名 / 农历 / 四柱一组，给连线让位（对齐图2） */
   if (STATE.fly) {
@@ -967,8 +1035,8 @@ function centerHTML(c) {
     '<div class="logo">文墨天机<small>pro 2.5.26<br>C5VUC</small></div>' +
     '<div class="crow"><span>姓名: 匿 名</span><span>' + (yang ? '阳' : '阴') + gender +
       ' ' + esc(c.fiveElementsClass || '') + '</span></div>' +
-    '<div class="crow">真太阳时: ' + (STATE.hideBirth ? '****-**-** **:**' : esc(solar) + ' ' + trueTime) + '</div>' +
-    '<div class="crow">钟表时间: ' + (STATE.hideBirth ? '****-**-** **:**' : esc(solar) + ' ' + clock) + '</div>' +
+    (NARROW ? '' : '<div class="crow">真太阳时: ' + (STATE.hideBirth ? '****-**-** **:**' : esc(solar) + ' ' + trueTime) + '</div>') +
+    (NARROW ? '' : '<div class="crow">钟表时间: ' + (STATE.hideBirth ? '****-**-** **:**' : esc(solar) + ' ' + clock) + '</div>') +
     '<div class="crow">农历: ' + (STATE.hideBirth ? '****年**月**日 ' + esc(time) : esc(lunar) + ' ' + esc(time)) + '</div>' +
     '<div class="crow">命主: ' + esc(c.soul || '') + ' 身主: ' + esc(c.body || '') +
       '　子斗: ' + esc((c.zodiac || '') ? ZHI[(ZHI.indexOf(c.earthlyBranchOfSoulPalace || '子') + 2) % 12] : '寅') +
@@ -1089,7 +1157,8 @@ const HUA4 = ['禄','权','科','忌'];
 const MN2 = {'正':1,'二':2,'三':3,'四':4,'五':5,'六':6,'七':7,'八':8,'九':9,
              '十':10,'冬':11,'腊':12};
 const STATE = { chart: null, horo: null, cases: [], compact: false, hideBirth: false, showTags: false, fly: false, flyMap: {},
-  showHua: true, showMiao: true, showShensha: true, showAges: true,
+  showHua: true, showMiao: true,
+  showShensha: !NARROW, showAges: !NARROW,
   qiyun: null,
   cfg: (function () {
     try {
